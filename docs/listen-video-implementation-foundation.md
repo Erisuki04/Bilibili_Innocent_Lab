@@ -128,3 +128,40 @@ The user explicitly requested that the new playback/listen-video experience be e
 5. Changing either scale does not affect the other.
 6. Disabled listen-video mode installs no playback or ASR hooks.
 7. Add policy/unit tests for min/max/default normalization, compact/icon-only geometry, RTL, and grid span measurement.
+
+
+
+## Additional requested video-detail visual controls
+
+The user also requested the transparent-glass treatment seen on BiliPai's video detail surface (including the “简介” and “评论” areas), plus an adjustable font size so more content can fit on screen.
+
+### Visual requirements
+
+- Add an independent video-detail glass-surface setting. It must cover the actual detail-page tab/navigation and eligible “简介” / “评论” surfaces, not merely recolor the player or the home top bar.
+- Reuse the existing `HostChromeAppearance` material vocabulary where compatible: soft / liquid / prism. Keep text contrast and selected-tab state legible; do not make content panels indiscriminately transparent if their text becomes unreadable.
+- Scope hooks to verified video-detail components only. Do not reuse `HostDetailToolbarTransition` as if it were a general detail-page glass renderer: that class only interpolates the Material `CollapsingToolbarLayout` scrim alpha based on its vertical offset.
+- Preserve host interaction semantics, tab hit regions, scrolling, nested comment lists, pull-to-refresh, and accessibility focus. If a particular 9.25.0 surface is Compose-owned, adapt the actual Compose node/semantics route rather than applying a broad View-tree overlay.
+- Default OFF, so users who prefer the stock appearance see no change.
+
+### Typography requirements
+
+- Add an independent video-detail content text-size control with a neutral 100% default and bounded range. It should target readable content text in the detail page, especially description and comment body text, without indiscriminately shrinking player controls, icons, badges, or navigation labels.
+- Apply font size and line height together. Keep minimum legibility, text wrapping, clickable spans, expandable text, reply actions, and accessibility font scaling intact.
+- Avoid changing only the TextView textSize if the target surface is Compose; use the matching text style/typography hook for the verified component.
+- The control must be persisted and included in backup/restore, with a one-tap reset to 100%.
+
+### Existing project seams and limits
+
+- The project already has `HostChromeAppearance` and glass material/renderer preferences for the host top and floating bottom bars. These are reusable appearance concepts, not evidence that the video detail tabs or comment/description surfaces are already hooked.
+- `HostTopBarFxFeatureInstaller` currently installs home top-bar View/Compose treatments. It is scoped to the top-bar families and must not be broadened to all detail content.
+- `HostDetailToolbarTransition` only controls a Material collapsing-toolbar scrim. It does not style the “简介” / “评论” tab strip or their content surfaces.
+- The video-card styling installer is also unrelated to detail-page typography. Detail surfaces need their own verified component locators and runtime evidence.
+- Before runtime implementation, identify the exact 9.25.0 detail-page owners for the tab strip, description body, and comment body, including whether each is View or Compose. Add independent hooks and tests per surface; unsupported surfaces should remain unchanged rather than receiving a guessed global style.
+
+### Expanded settings acceptance
+
+1. Detail-page glass treatment is a separate opt-in setting and does not implicitly enable home top-bar or bottom-bar glass.
+2. The glass setting affects the verified “简介” / “评论” navigation and surface components, with readable contrast and unchanged touch/scroll behavior.
+3. Detail content text size is independently adjustable and defaults to 100%; changing it does not resize player controls or home video cards.
+4. Reset returns typography to 100% without altering other appearance preferences.
+5. View and Compose implementations are validated separately on Bilibili 9.25.0; unknown layouts fail open to the original host UI.
