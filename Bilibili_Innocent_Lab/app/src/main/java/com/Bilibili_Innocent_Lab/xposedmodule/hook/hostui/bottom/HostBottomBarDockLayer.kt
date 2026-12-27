@@ -16,6 +16,8 @@ import com.Bilibili_Innocent_Lab.xposedmodule.runtime.HostThreadGuard
 import com.Bilibili_Innocent_Lab.xposedmodule.settings.appearance.HostGlassMaterial
 
 import android.animation.Animator
+import android.graphics.Matrix
+import android.os.Build
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -103,8 +105,6 @@ internal class HostBottomBarDockLayer(
     private var touchActive = false
     private var ignorePointers = false
     private var pointerId = MotionEvent.INVALID_POINTER_ID
-    private var downRawX = 0f
-    private var downRawY = 0f
     private var downLocalX = 0f
     private var downLocalY = 0f
     private var initialIndicator = 0f
@@ -292,14 +292,28 @@ internal class HostBottomBarDockLayer(
      * 宿主 View 触摸监听的入口：手势状态归模块，由守卫兜底；松手时替宿主点击 tab，那段的异常
      * 属于宿主，手势收尾后原样抛回。
      */
-    fun dispatchTouch(event: MotionEvent, tabIndex: Int = -1): Boolean {
-        val handled = HostThreadGuard.call("host.bottom.touch", false) { handleTouch(event, tabIndex) }
+    fun dispatchTouch(event: MotionEvent, source: View, tabIndex: Int = -1): Boolean {
+        val handled = HostThreadGuard.call("host.bottom.touch", false) {
+            val transformed = MotionEvent.obtain(event)
+            try {
+                val coordinatesInDock = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val matrix = Matrix()
+                    source.transformMatrixToGlobal(matrix)
+                    transformMatrixToLocal(matrix)
+                    transformed.transform(matrix)
+                    true
+                } else false
+                handleTouch(transformed, tabIndex, coordinatesInDock)
+            } finally {
+                transformed.recycle()
+            }
+        }
         hostClicks.rethrow()
         return handled
     }
 
     /** 把点击交还宿主，拖动只预览页面并在松手时决定落点。 */
-    private fun handleTouch(event: MotionEvent, tabIndex: Int = -1): Boolean {
+    private fun handleTouch(event: MotionEvent, tabIndex: Int, coordinatesInDock: Boolean): Boolean {
         if (disposed || !isEnabled || width <= 0) return false
         refreshTabSlots()
         if (tabSlots.count == 0 || tabIndex >= 0 && tabSlots.slotOf(tabIndex) < 0) return false
@@ -315,19 +329,22 @@ internal class HostBottomBarDockLayer(
             return true
         }
 
-        val rawX = event.rawX
-        val rawY = event.rawY
-        getLocationOnScreen(screenLoc)
-        val localX = rawX - screenLoc[0]
-        val localY = rawY - screenLoc[1]
+        val localX: Float
+        val localY: Float
+        if (coordinatesInDock) {
+            localX = event.x
+            localY = event.y
+        } else {
+            getLocationOnScreen(screenLoc)
+            localX = event.rawX - screenLoc[0]
+            localY = event.rawY - screenLoc[1]
+        }
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 ignorePointers = false
                 touchActive = true
                 pointerId = event.getPointerId(0)
-                downRawX = rawX
-                downRawY = rawY
                 downLocalX = localX
                 downLocalY = localY
                 initialIndicator = displayedPosition
@@ -355,8 +372,8 @@ internal class HostBottomBarDockLayer(
                     cancelTouch()
                     return true
                 }
-                val dx = rawX - downRawX
-                val dy = rawY - downRawY
+                val dx = localX - downLocalX
+                val dy = localY - downLocalY
                 if (gesture.move(dx, dy, slop)) {
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
@@ -384,8 +401,8 @@ internal class HostBottomBarDockLayer(
             }
             MotionEvent.ACTION_UP -> {
                 if (!touchActive) return true
-                val releaseLocalX = downLocalX + event.rawX - downRawX
-                val releaseLocalY = downLocalY + event.rawY - downRawY
+                val releaseLocalX = localX
+                val releaseLocalY = localY
                 val releaseIndex = if (releaseLocalX in 0f..width.toFloat() && releaseLocalY in 0f..height.toFloat()) {
                     HostNavigationMotion.indexAt(releaseLocalX, contentWidth, inset, count, rtl)
                 } else -1
