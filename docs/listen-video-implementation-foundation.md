@@ -98,3 +98,33 @@ Updated implementation approach:
 6. Only then add the mini-player UI and “continue watching” action. A UI that merely stores a timestamp but cannot restore the same media item is not accepted.
 
 ASR remains a separate pipeline. The core observer API provides timing and lifecycle signals, but does not itself expose decoded PCM/audio samples. An authorized audio tap or explicit server-side speech-caption source is still required.
+
+
+## Additional user-requested configurable UI controls
+
+The user explicitly requested that the new playback/listen-video experience be exposed as an enable/disable feature in the module, and also requested independent size controls for the floating navigation bar and video cards.
+
+### Settings contract
+
+- Listen video / mini-player: one master enable switch, default OFF. When disabled, no playback handoff, detached mini-player, audio-only UI, or ASR work is installed. Existing Bilibili playback behavior remains untouched.
+- Floating navigation bar size: independent bounded scale setting, default 100% (no visual change). Apply the same scale coherently to measured bar height, width/margins, icon/label geometry, and touch hit regions. Must preserve compact/icon-only modes and RTL behavior.
+- Home video card size: independent bounded scale setting, default 100% (no visual change). Must scale card geometry coherently rather than applying View.scaleX/scaleY alone, which would leave RecyclerView measurement, neighboring spacing, and touch bounds inconsistent. Preserve cover aspect ratio, text readability, and two-column/full-span layouts.
+- Persist settings through the existing FeaturePreferences + SettingsCatalog + remote Hook configuration path, and expose controls in the existing settings UI. Include backup/restore catalog entries and bounded validation.
+- Size controls must be independently resettable to 100%; no forced migration of existing spacing/radius preferences.
+
+### Existing implementation seams verified
+
+- Floating bar configuration is centralized in `HostBottomBarFxConfig`, with current `heightDp`, `minHeightDp`, and `horizontalMarginDp` geometry. The host bar's Compose/View geometry and hit-testing must be kept in sync; changing only the height getter is insufficient.
+- Navigation geometry policy is centralized in `HostNavigationMotion` and dock fit policy. The implementation should pass a validated scale through these existing seams, preserving minimum per-tab touch width.
+- Home card styling is centralized in `HostVideoCardStyle`; existing `HostHomeCardSpacingSpec` changes gaps, not card size. `HostVideoCardGridAccess` resolves RecyclerView GridLayoutManager measurement and span semantics, offering a more correct place to adjust card measurement.
+- Existing `HOST_VIDEO_CARDS` and `HOST_VIDEO_CARD_RADIUS_DP` settings are unrelated to a size multiplier. Do not repurpose radius or spacing keys.
+
+### Acceptance criteria
+
+1. All three controls (listen-video master switch, floating-bar scale, card scale) are visible and persist after app restart.
+2. Defaults preserve current UI exactly.
+3. Floating-bar scale never reduces a tab's usable touch target below the existing minimum.
+4. Card scaling updates measured layout and spacing, not only visual transforms.
+5. Changing either scale does not affect the other.
+6. Disabled listen-video mode installs no playback or ASR hooks.
+7. Add policy/unit tests for min/max/default normalization, compact/icon-only geometry, RTL, and grid span measurement.
