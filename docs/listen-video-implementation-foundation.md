@@ -73,3 +73,28 @@ Acceptance:
 - “我的” transition has no visible frame hitch or duplicated animation on the target device.
 - Scrolling down hides only the requested chrome on eligible home/feed pages; scrolling up or returning to top restores it.
 - Search input, pull-to-refresh, floating-bar touch targets, accessibility focus, and the already-fixed floating-window coordinate behavior remain intact.
+
+
+## New concrete playback API evidence (repository fixtures and existing adapters)
+
+The repository's host fixture for `tv.danmaku.biliplayerv2.service.IPlayerCoreService` exposes:
+- `getCurrentPosition()`, `getDuration()`, `getCurrentMediaItem()`, and `getState()`
+- `seekTo(position, accurate)`
+- progress observer registration/unregistration
+- seek observer registration/unregistration
+- state observer registration/unregistration
+- player-release observer registration/removal
+
+The existing `GuestPlayerCoreAdapter` independently validates the same service contract by requiring `getCurrentPosition(): Int`, `getDuration(): Int|Long`, and a verified `setMediaResource` overload. The existing player-speed locator also treats this interface as a stable anchor and resolves the actual core owner/wrapper through validated member types.
+
+This is a much better integration seam than inventing a second playback engine: a mini-player can observe the host's active core and route seek/state commands back to it, provided the actual runtime instance and ownership survive the detail-page transition. The fixture is a repository test contract, not proof that every 9.25.0 runtime path keeps the core alive after leaving the page.
+
+Updated implementation approach:
+1. Reuse the host's `IPlayerCoreService` instance; do not instantiate ExoPlayer or another decoder.
+2. Attach progress/seek/state/release observers only after the real core class and observer interfaces have been validated in the target class loader.
+3. Track the active core weakly and unregister every observer on player release, media replacement, feature disable, and process teardown.
+4. Read the media identity from the host's active `MediaResource` / `MediaItem` path, not from a stale UI card or guessed URL.
+5. Verify whether the 9.25.0 page transition retains the core instance. If the host releases it on navigation, the feature must use the host's supported background-playback path rather than retaining a dead Java object.
+6. Only then add the mini-player UI and “continue watching” action. A UI that merely stores a timestamp but cannot restore the same media item is not accepted.
+
+ASR remains a separate pipeline. The core observer API provides timing and lifecycle signals, but does not itself expose decoded PCM/audio samples. An authorized audio tap or explicit server-side speech-caption source is still required.
