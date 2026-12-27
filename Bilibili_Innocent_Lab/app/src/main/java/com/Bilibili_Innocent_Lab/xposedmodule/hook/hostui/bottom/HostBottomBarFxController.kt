@@ -156,11 +156,11 @@ internal object HostBottomBarFxController {
         )
 
         // 5. 挂接统一全域触控手势
-        tabHost.setOnTouchListener { _, event ->
-            dockLayer.dispatchTouch(event, -1)
+        tabHost.setOnTouchListener { source, event ->
+            dockLayer.dispatchTouch(event, source, -1)
         }
-        dockLayer.setOnTouchListener { _, event ->
-            dockLayer.dispatchTouch(event, -1)
+        dockLayer.setOnTouchListener { source, event ->
+            dockLayer.dispatchTouch(event, source, -1)
         }
 
         container.let { c ->
@@ -175,8 +175,8 @@ internal object HostBottomBarFxController {
                     tabItem.background = null
                     tabItem.foreground = null
                     (tabItem as? FrameLayout)?.foreground = null
-                    tabItem.setOnTouchListener { _, event ->
-                        dockLayer.dispatchTouch(event, i)
+                    tabItem.setOnTouchListener { source, event ->
+                        dockLayer.dispatchTouch(event, source, i)
                     }
                 }
             }
