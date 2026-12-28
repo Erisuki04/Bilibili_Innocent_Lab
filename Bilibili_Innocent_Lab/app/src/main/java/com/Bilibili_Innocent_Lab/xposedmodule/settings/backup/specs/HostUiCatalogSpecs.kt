@@ -215,7 +215,7 @@ internal object HostUiCatalogSpecs {
             FeaturePreferences.HOST_CHROME_AUTO_HIDE,
             R.string.host_chrome_auto_hide,
             default = false,
-            introducedCatalogVersion = 103
+            introducedCatalogVersion = 104
         ),
         boolSpec(
             "host.top_bar.liquid_glass.enabled",

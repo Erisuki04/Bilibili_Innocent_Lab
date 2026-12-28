@@ -38,13 +38,13 @@ class SettingsCatalogTest {
 
     @Test
     fun `current catalog satisfies global schema security and normalization invariants`() {
-        assertEquals(103, SettingsCatalog.CATALOG_VERSION)
-        assertEquals(317, SettingsCatalog.specs.size)
-        assertEquals(317, SettingsCatalog.specs.map { it.id }.distinct().size)
-        assertEquals(317, SettingsCatalog.specs.map { it.storageKey }.distinct().size)
-        assertEquals(311, SettingsCatalog.specs.count { it.restorePolicy == RestorePolicy.AUTOMATIC })
+        assertEquals(104, SettingsCatalog.CATALOG_VERSION)
+        assertEquals(318, SettingsCatalog.specs.size)
+        assertEquals(318, SettingsCatalog.specs.map { it.id }.distinct().size)
+        assertEquals(318, SettingsCatalog.specs.map { it.storageKey }.distinct().size)
+        assertEquals(312, SettingsCatalog.specs.count { it.restorePolicy == RestorePolicy.AUTOMATIC })
         assertEquals(6, SettingsCatalog.specs.count { it.restorePolicy == RestorePolicy.MANUAL })
-        assertEquals(198, SettingsCatalog.specs.count { it.type == SettingValueType.BOOLEAN })
+        assertEquals(199, SettingsCatalog.specs.count { it.type == SettingValueType.BOOLEAN })
         assertEquals(27, SettingsCatalog.specs.count { it.type == SettingValueType.INTEGER })
         assertEquals(92, SettingsCatalog.specs.count { it.type == SettingValueType.STRING })
         assertTrue(SettingsCatalog.specs.all { it.accepts(it.defaultValue) })
@@ -361,5 +361,13 @@ class SettingsCatalogTest {
         assertEquals(SettingValue.Text("standard"), hdrStrength.normalizeForBackup(SettingValue.Text("VIVID")))
         assertEquals(SettingValue.Text("standard"), hdrStrength.normalizeForBackup(SettingValue.Text("invalid")))
         assertTrue(ImportEffect.RESTART_BILIBILI in hdrStrength.effects)
+
+        val added104 = SettingsCatalog.specs.filter { it.introducedCatalogVersion == 104 }.associateBy { it.id }
+        assertEquals(setOf("host.chrome.auto_hide.enabled"), added104.keys)
+        val autoHide = added104.getValue("host.chrome.auto_hide.enabled")
+        assertEquals(FeaturePreferences.HOST_CHROME_AUTO_HIDE, autoHide.storageKey)
+        assertEquals(SettingValue.Bool(false), autoHide.defaultValue)
+        assertEquals(RestorePolicy.AUTOMATIC, autoHide.restorePolicy)
+        assertTrue(ImportEffect.RESTART_BILIBILI in autoHide.effects)
     }
 }
