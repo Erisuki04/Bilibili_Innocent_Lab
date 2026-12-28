@@ -57,7 +57,10 @@ internal object HostKhomeAutoHideBinding {
             val decor = view.rootView as? ViewGroup ?: return
             if (!view.isAttachedToWindow || !decor.isAttachedToWindow) return
             val previousRoot = root.get()
-            if (previousRoot !== decor) previousRoot?.let(HostChromeAutoHideBinding::reset)
+            if (previousRoot !== decor) previousRoot?.let {
+                HostChromeAutoHideBinding.reset(it)
+                HostChromeAutoHideBinding.clearBottom(it)
+            }
             root = WeakReference(decor)
             observe()
 
@@ -65,6 +68,7 @@ internal object HostKhomeAutoHideBinding {
             val frame = HostKhomeTopFloat.locate(view, headerId)
             if (frame == null) {
                 HostChromeAutoHideBinding.reset(decor)
+                HostChromeAutoHideBinding.clearBottom(decor)
                 topBar = null
                 searchRow = null
                 bottomBar = null
@@ -116,7 +120,10 @@ internal object HostKhomeAutoHideBinding {
             }
             stopObserving()
             key?.removeOnAttachStateChangeListener(this)
-            root.get()?.let(HostChromeAutoHideBinding::reset)
+            root.get()?.let {
+                HostChromeAutoHideBinding.reset(it)
+                HostChromeAutoHideBinding.clearBottom(it)
+            }
         }
 
         override fun onViewAttachedToWindow(v: View) {
@@ -128,7 +135,10 @@ internal object HostKhomeAutoHideBinding {
             // Compose owners can be temporarily detached during host page/window changes.
             // Keep the lease so the same owner can rebind when it is attached again.
             stopObserving()
-            root.get()?.let(HostChromeAutoHideBinding::reset)
+            root.get()?.let {
+                HostChromeAutoHideBinding.reset(it)
+                HostChromeAutoHideBinding.clearBottom(it)
+            }
             topBar = null
             searchRow = null
             bottomBar = null
