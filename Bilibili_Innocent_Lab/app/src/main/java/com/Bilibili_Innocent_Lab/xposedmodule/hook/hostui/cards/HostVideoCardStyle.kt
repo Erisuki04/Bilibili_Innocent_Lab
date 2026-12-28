@@ -335,9 +335,11 @@ internal class HostVideoCardStyle(
         if (sizePercent < HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT && parent != null && parent.width > 0) {
             val contentWidth = parent.width - parent.paddingLeft - parent.paddingRight -
                 rowDecorations.left - rowDecorations.right
+            // span 0/1 的列归属由宿主 GridLayoutManager 反射读取；同一次测量只读取一次。
+            val doubleColumnSpan = if (span in 0..1) grid?.doubleColumnSpan(manager, params) else null
             val allocatedWidth = when {
                 span == 2 -> contentWidth
-                span in 0..1 && (grid?.doubleColumnSpan(manager, params) == 0 || grid?.doubleColumnSpan(manager, params) == 1) -> contentWidth / 2
+                span in 0..1 && doubleColumnSpan in 0..1 -> contentWidth / 2
                 else -> 0
             }
             val inset = HostVideoCardStyleSpec.horizontalInset(allocatedWidth, sizePercent)
