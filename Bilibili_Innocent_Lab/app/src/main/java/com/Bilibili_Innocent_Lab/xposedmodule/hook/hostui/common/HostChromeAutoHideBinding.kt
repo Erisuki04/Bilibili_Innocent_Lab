@@ -175,6 +175,9 @@ internal object HostChromeAutoHideBinding {
                 }
                 true
             }
+            // Keep the same active-source identity contract used by RecyclerView and ScrollView.
+            // onScroll() rejects callbacks from stale pages, so this must be set before registration.
+            state.scrollSource = WeakReference(absList)
             state.absListPreDrawObserver = WeakReference(observer)
             state.absListPreDrawListener = listener
             observer.addOnPreDrawListener(listener)
