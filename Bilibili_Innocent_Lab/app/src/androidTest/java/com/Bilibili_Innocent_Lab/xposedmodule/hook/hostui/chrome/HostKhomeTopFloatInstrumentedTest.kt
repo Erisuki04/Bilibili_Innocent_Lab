@@ -51,6 +51,56 @@ class HostKhomeTopFloatInstrumentedTest {
     private class Fixture(val root: CoordinatorLayout, val appBar: AppBarLayout, val owner: View, val content: FrameLayout,
                           val pager: ViewPager2, val list: RecyclerView, val refresh: SwipeRefreshLayout, val strip: ViewGroup)
 
+    @Test fun activeListUsesPagerAdapterPositionAfterEarlierPagesAreRecycled() {
+        ActivityScenario.launch(NativePaintFixtureActivity::class.java).use { scenario ->
+            lateinit var frame: HostKhomeTopFloat.Frame
+            lateinit var expected: RecyclerView
+            scenario.onActivity { activity ->
+                val context = ContextThemeWrapper(activity, com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar)
+                val root = FrameLayout(context)
+                val content = FrameLayout(context)
+                val pager = ViewPager2(context).apply {
+                    offscreenPageLimit = 1
+                    adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                        override fun getItemCount() = 4
+                        override fun getItemViewType(position: Int) = position
+                        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                            val page = FrameLayout(context).apply {
+                                layoutParams = ViewGroup.LayoutParams(-1, -1)
+                            }
+                            if (viewType == 2) {
+                                expected = RecyclerView(context).apply {
+                                    layoutManager = LinearLayoutManager(context)
+                                    adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                                        override fun getItemCount() = 30
+                                        override fun onCreateViewHolder(parent: ViewGroup, type: Int) =
+                                            object : RecyclerView.ViewHolder(View(context).apply {
+                                                layoutParams = RecyclerView.LayoutParams(-1, 80)
+                                            }) {}
+                                        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+                                    }
+                                }
+                                page.addView(expected, FrameLayout.LayoutParams(-1, -1))
+                            } else {
+                                page.addView(View(context), FrameLayout.LayoutParams(-1, -1))
+                            }
+                            return object : RecyclerView.ViewHolder(page) {}
+                        }
+                        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+                    }
+                }
+                content.addView(pager, FrameLayout.LayoutParams(-1, -1))
+                root.addView(content, FrameLayout.LayoutParams(-1, -1))
+                activity.setContentView(root)
+                pager.setCurrentItem(2, false)
+                frame = HostKhomeTopFloat.Frame(root, root, content, null)
+            }
+            idle()
+            val active = main { HostKhomeTopFloat().activeList(frame) }
+            assertTrue("The selected adapter page must supply the feed list", active === expected)
+        }
+    }
+
     @Test fun floatsTheFeedUnderTheAppBarAndGivesEverythingBack() {
         ActivityScenario.launch(NativePaintFixtureActivity::class.java).use { scenario ->
             lateinit var fixture: Fixture
