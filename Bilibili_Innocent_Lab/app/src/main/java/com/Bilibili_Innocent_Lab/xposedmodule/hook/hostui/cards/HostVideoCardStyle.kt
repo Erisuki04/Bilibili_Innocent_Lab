@@ -33,7 +33,8 @@ internal class HostVideoCardStyle(
     private val decorateCards: Boolean = true,
     private val background: com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.background.HostBackgroundController? = null,
     private val homeSpacing: HostHomeCardSpacingSpec = HostHomeCardSpacingSpec(),
-    private val material: HostCardMaterial = HostCardMaterial.ORIGINAL
+    private val material: HostCardMaterial = HostCardMaterial.ORIGINAL,
+    private val sizePercent: Int = HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT
 ) {
     private class Cover(view: View) {
         val view = WeakReference(view)
@@ -311,7 +312,7 @@ internal class HostVideoCardStyle(
 
     /** GridLayoutManager 已分配 span、尚未测量子项时调用；不发送 requestLayout。 */
     fun prepareMeasurement(manager: Any, root: View) {
-        if (!decorateCards && !homeSpacing.enabled) return
+        if (!decorateCards && !homeSpacing.enabled && sizePercent == HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT) return
         val state = states[root] ?: return
         if (isInPlayer(root)) return
         if (state.livePanel && !isInLiveHome(root)) return
@@ -328,10 +329,27 @@ internal class HostVideoCardStyle(
         val right = spacing.right(if (decorateCards) span else -1, (parent?.paddingRight ?: 0) + rowDecorations.right)
         val top = spacing.top(if (decorateCards) span else -1)
         val bottom = spacing.bottom(if (decorateCards) span else -1)
+        var finalLeft = if (custom) homeSpacing.horizontalMargin(span, true, parent?.paddingLeft ?: 0, rowDecorations.left, density) ?: left else left
+        var finalRight = if (custom) homeSpacing.horizontalMargin(span, false, parent?.paddingRight ?: 0, rowDecorations.right, density) ?: right else right
+        // 仅对已确认的双列单卡或通栏卡缩窄；未知列数/宽度时安全回退，不猜测布局。
+        if (sizePercent < HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT && parent != null && parent.width > 0) {
+            val contentWidth = parent.width - parent.paddingLeft - parent.paddingRight -
+                rowDecorations.left - rowDecorations.right
+            val allocatedWidth = when {
+                span == 2 -> contentWidth
+                span in 0..1 && grid?.doubleColumnSpan(manager, params) in 0..1 -> contentWidth / 2
+                else -> 0
+            }
+            val inset = HostVideoCardStyleSpec.horizontalInset(allocatedWidth, sizePercent)
+            if (inset > 0) {
+                finalLeft = (finalLeft + inset).coerceAtLeast(0)
+                finalRight = (finalRight + inset).coerceAtLeast(0)
+            }
+        }
         params.setMargins(
-            if (custom) homeSpacing.horizontalMargin(span, true, parent?.paddingLeft ?: 0, rowDecorations.left, density) ?: left else left,
+            finalLeft,
             if (custom) homeSpacing.verticalMargin(span, true, rowDecorations.top, density) ?: top else top,
-            if (custom) homeSpacing.horizontalMargin(span, false, parent?.paddingRight ?: 0, rowDecorations.right, density) ?: right else right,
+            finalRight,
             if (custom) homeSpacing.verticalMargin(span, false, rowDecorations.bottom, density) ?: bottom else bottom)
         if (custom && span in 0..3) onApplied()
     }
