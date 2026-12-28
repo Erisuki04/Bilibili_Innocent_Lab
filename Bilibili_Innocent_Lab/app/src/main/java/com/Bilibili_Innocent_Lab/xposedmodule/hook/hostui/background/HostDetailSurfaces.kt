@@ -215,12 +215,17 @@ internal class HostDetailSurfaces(panel: ViewGroup, private val owned: MutableMa
             // 磨砂帧完整覆盖底图后再加色罩，避免清晰星点从玻璃下漏出。
             backdropOpacity = 1f,
             sampling = LumenSurfaceSampling(enabled = frosted(role), refractionEnabled = false,
-                blurRadiusDp = 16f, softwareBlurRadiusDp = 10f, maxSoftwarePixels = 48_000)
+                // 正文降低一级模糊，保留文字可读性；评论输入栏与标题栏维持更明显的玻璃层次。
+                blurRadiusDp = when (role) { Role.BODY -> 12f; Role.INPUT -> 14f; else -> 16f },
+                softwareBlurRadiusDp = when (role) { Role.BODY -> 8f; else -> 10f },
+                maxSoftwarePixels = 48_000)
         )
     }
 
-    // 正文容器（简介/评论页内容）也使用同一套壁纸采样磨砂材质；不对列表条目逐项采样。
-    private fun frosted(role: Role) = role == Role.HEADER || role == Role.BODY || role == Role.OVERLAY
+    // 参考 BiliPai 的分层材质：标题、简介/评论正文、评论输入栏和独立浮层分别绑定，
+    // 不对每条评论单独采样，避免列表滚动时产生大量模糊任务。
+    private fun frosted(role: Role) = role == Role.HEADER || role == Role.BODY ||
+        role == Role.INPUT || role == Role.OVERLAY
 
     fun detach() {
         for (target in targets.values) target.close()
