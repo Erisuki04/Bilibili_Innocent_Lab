@@ -253,6 +253,10 @@
     <string name="host_video_card_radius_default">預設</string>
     <string name="host_video_card_radius_tip">可設定 0–40 dp，0 表示直角。需開啟影片卡片懸浮美化。重新啟動嗶哩嗶哩後生效。</string>
     <string name="host_video_cards_tip">開啟後，影片封面使用較大的圓角，卡片帶有淺色陰影，雙欄間距和兩側留白也會增加。卡片配色隨個人裝扮調整。重新啟動嗶哩嗶哩後生效。</string>
+    <string name="host_bottom_bar_size">底部導覽列尺寸</string>
+    <string name="host_bottom_bar_size_current">底部導覽列尺寸：%1$d%%</string>
+    <string name="host_bottom_bar_size_tip">調整底部導覽列整體尺寸，範圍為 80%～120%，預設 100%。重新啟動嗶哩嗶哩後生效。</string>
+    <string name="host_bottom_bar_size_reset">恢復預設（100%）</string>
     <string name="host_bottom_bar_liquid_glass">底部導覽列懸浮膠囊</string>
     <string name="host_bottom_bar_liquid_glass_tip">開啟後，嗶哩嗶哩底部導覽列顯示為懸浮玻璃膠囊，透出下方內容。支援小底部導覽列，保留個人裝扮配色、角色圖示和動畫。算繪負載略有增加。重新啟動嗶哩嗶哩後生效。</string>
     <string name="host_mine_garb_dim">裝扮背景壓暗</string>
