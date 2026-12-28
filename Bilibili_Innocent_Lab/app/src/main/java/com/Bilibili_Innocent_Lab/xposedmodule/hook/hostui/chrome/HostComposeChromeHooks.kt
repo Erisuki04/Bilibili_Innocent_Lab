@@ -13,6 +13,7 @@ import com.Bilibili_Innocent_Lab.xposedmodule.settings.appearance.HostChromeAppe
 import com.Bilibili_Innocent_Lab.xposedmodule.runtime.KavaMemberLookup as Lookup
 import java.lang.ref.WeakReference
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -87,6 +88,7 @@ internal object HostComposeChromeHooks {
                         }.onFailure(onError)
                     }
                 }
+                installLazyListScrollBridge(environment, loader, onError)
                 true
             }.onFailure(onError).getOrDefault(false)
         }
@@ -360,6 +362,49 @@ internal object HostComposeChromeHooks {
                 registeredBackdropLeaves.getOrPut(registrarKey) { hashSetOf() }.add(leafKey)
             }
         }
+    }
+
+    /**
+     * Observe Compose LazyListState's consumed vertical scroll delta without replacing
+     * any host nested-scroll connection or pointer-input modifier.
+     *
+     * The callback is gated by the live khome chrome lease. Horizontal LazyRows are
+     * rejected using LazyListLayoutInfo.orientation; unconsumed drag deltas are ignored.
+     */
+    private fun installLazyListScrollBridge(
+        environment: HookEnvironment,
+        loader: ClassLoader,
+        onError: (Throwable) -> Unit
+    ): Boolean {
+        val stateClass = Lookup.classOrNull(loader, "androidx.compose.foundation.lazy.LazyListState")
+            ?: return false
+        val floatType = Float::class.javaPrimitiveType!!
+        val dispatch = Lookup.inheritedMethodOrNull(stateClass, "dispatchRawDelta", floatType)
+            ?.takeIf { it.returnType == floatType } ?: return false
+        val layoutInfo = Lookup.inheritedMethodOrNull(stateClass, "getLayoutInfo") ?: return false
+        val canScrollBackward = Lookup.inheritedMethodOrNull(stateClass, "getCanScrollBackward") ?: return false
+
+        environment.registrar.exact("host_chrome.compose.lazy_list_scroll", dispatch.declaringClass,
+            dispatch.name, *dispatch.parameterTypes) {
+            after {
+                if (hasThrowable) return@after
+                val state = instance ?: return@after
+                val consumed = (result as? Number)?.toFloat() ?: return@after
+                if (!consumed.isFinite() || consumed == 0f) return@after
+                runCatching {
+                    val info = layoutInfo.invoke(state) ?: return@runCatching
+                    val orientation = Lookup.inheritedMethodOrNull(info.javaClass, "getOrientation")
+                        ?.invoke(info)?.toString()
+                    if (!orientation.equals("Vertical", ignoreCase = true)) return@runCatching
+                    val atTop = canScrollBackward.invoke(state) == false
+                    val delta = consumed.toInt().let { whole ->
+                        if (whole == 0) if (consumed > 0f) 1 else -1 else whole
+                    }
+                    HostKhomeAutoHideBinding.onComposeScroll(delta, atTop)
+                }.onFailure(onError)
+            }
+        }
+        return true
     }
 
     private fun installTouch(environment: HookEnvironment): Boolean {
