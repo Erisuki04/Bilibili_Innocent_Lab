@@ -50,7 +50,16 @@ internal object HostBottomBarFxController {
     private fun attachInternal(tabHost: ViewGroup, config: HostBottomBarFxConfig): Boolean {
         if (tabHost in attachedHosts) return true
         if (!tabHost.isAttachedToWindow || tabHost.width <= 0 || tabHost.height <= 0) return false
-        if (config.autoHide) HostChromeAutoHideBinding.attachBottom(tabHost)
+        if (config.autoHide) {
+            val chromeRoot = tabHost.rootView
+            HostChromeAutoHideBinding.attachBottom(tabHost)
+            tabHost.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) {
+                    HostChromeAutoHideBinding.reset(chromeRoot)
+                }
+            })
+        }
         if (!config.liquidGlass && !config.touchGlow) {
             attachedHosts.add(tabHost)
             return true

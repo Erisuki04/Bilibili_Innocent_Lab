@@ -40,10 +40,11 @@ internal object HostChromeAutoHideBinding {
         var topBar: Target? = null
         var searchRow: Target? = null
         var bottomBar: Target? = null
+        var scrollSource: WeakReference<RecyclerView>? = null
+        var scrollListener: RecyclerView.OnScrollListener? = null
     }
 
     private val states = WeakHashMap<View, State>()
-    private val scrollListeners = WeakHashMap<View, RecyclerView.OnScrollListener>()
 
     @Synchronized
     fun attachTop(root: View, topBar: View, searchRow: View? = null) {
@@ -62,16 +63,27 @@ internal object HostChromeAutoHideBinding {
      * RecyclerView can dispatch without reflection or per-scroll allocations.
      */
     @Synchronized
-    fun attachScrollSource(list: View?) {
-        val recycler = list as? RecyclerView ?: return
-        if (scrollListeners.containsKey(recycler)) return
-        val listener = object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                onScroll(recyclerView, dy)
+    fun attachScrollSource(root: View, list: View?) {
+        val state = stateFor(root)
+        val recycler = list as? RecyclerView
+        val previous = state.scrollSource?.get()
+        if (previous === recycler) return
+
+        // Only the currently visible page may drive chrome visibility. Remove the old
+        // page listener before binding a newly selected tab, and clear it for unsupported lists.
+        state.scrollListener?.let { listener -> previous?.removeOnScrollListener(listener) }
+        state.scrollSource = null
+        state.scrollListener = null
+        if (recycler != null) {
+            val listener = object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    onScroll(recyclerView, dy)
+                }
             }
+            state.scrollSource = WeakReference(recycler)
+            state.scrollListener = listener
+            recycler.addOnScrollListener(listener)
         }
-        scrollListeners[recycler] = listener
-        recycler.addOnScrollListener(listener)
     }
 
     @Synchronized
@@ -83,9 +95,11 @@ internal object HostChromeAutoHideBinding {
         if (Looper.myLooper() != Looper.getMainLooper()) return
         val root = list.rootView
         val transition = synchronized(this) {
-            states[root]?.let { state ->
-                state.policy.onScroll(dy, atTop = !list.canScrollVertically(-1))?.let { state to it }
-            }
+            states[root]
+                ?.takeIf { it.scrollSource?.get() === list }
+                ?.let { state ->
+                    state.policy.onScroll(dy, atTop = !list.canScrollVertically(-1))?.let { state to it }
+                }
         } ?: return
         applyVisibility(transition.first, transition.second)
     }
@@ -94,6 +108,11 @@ internal object HostChromeAutoHideBinding {
     fun reset(root: View) {
         val state = states[root.rootView] ?: return
         state.policy.reset()
+        state.scrollListener?.let { listener ->
+            state.scrollSource?.get()?.removeOnScrollListener(listener)
+        }
+        state.scrollSource = null
+        state.scrollListener = null
         listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach {
             show(it)
         }

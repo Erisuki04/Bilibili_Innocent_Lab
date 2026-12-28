@@ -101,26 +101,38 @@ internal object HostTopBarFxController {
         if (config.autoHide) HostChromeAutoHideBinding.attachTop(root, topBarDock, hierarchy.searchRow)
         val viewPager = findViewPager(root)
         val pageActions = HostTopIslandPageActions(root, viewPager)
-        if (config.autoHide) HostChromeAutoHideBinding.attachScrollSource(pageActions.visibleList())
+        if (config.autoHide) HostChromeAutoHideBinding.attachScrollSource(root, pageActions.visibleList())
         if (!topBarDock.isAttachedToWindow || topBarDock.width <= 0 || topBarDock.height <= 0) return false
         if (!config.liquidGlass) {
             if (config.touchGlow) HostTouchGlowBinding.attach(topBarDock)
             if (config.autoHide) {
-                val observer = root.viewTreeObserver
                 val listener = ViewTreeObserver.OnPreDrawListener {
                     if (root.isAttachedToWindow) {
-                        HostChromeAutoHideBinding.attachScrollSource(pageActions.visibleList())
+                        HostChromeAutoHideBinding.attachScrollSource(root, pageActions.visibleList())
                     }
                     true
                 }
-                if (observer.isAlive) observer.addOnPreDrawListener(listener)
+                var observer: ViewTreeObserver? = null
+                fun observeAutoHideScroll() {
+                    val current = root.viewTreeObserver
+                    if (observer === current && current.isAlive) return
+                    observer?.takeIf { it.isAlive }?.removeOnPreDrawListener(listener)
+                    if (current.isAlive) {
+                        current.addOnPreDrawListener(listener)
+                        observer = current
+                    }
+                }
                 root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                    override fun onViewAttachedToWindow(v: View) = Unit
+                    override fun onViewAttachedToWindow(v: View) {
+                        observeAutoHideScroll()
+                    }
                     override fun onViewDetachedFromWindow(v: View) {
-                        if (observer.isAlive) observer.removeOnPreDrawListener(listener)
-                        root.removeOnAttachStateChangeListener(this)
+                        observer?.takeIf { it.isAlive }?.removeOnPreDrawListener(listener)
+                        observer = null
+                        HostChromeAutoHideBinding.reset(root)
                     }
                 })
+                if (root.isAttachedToWindow) observeAutoHideScroll()
             }
             attachedRoots.add(root)
             return true
@@ -296,7 +308,7 @@ internal object HostTopBarFxController {
             }
             refreshTheme(current)
             val visibleList = pageActions.visibleList()
-            if (config.autoHide) HostChromeAutoHideBinding.attachScrollSource(visibleList)
+            if (config.autoHide) HostChromeAutoHideBinding.attachScrollSource(root, visibleList)
             if (fusion == null && topBarDock.isShown) {
                 val targetDensity = liveDensity()
                 val targetPadding = liveTopPadding(targetDensity)
@@ -472,6 +484,7 @@ internal object HostTopBarFxController {
                 fallbackAnchorGuard.clear()
                 fallbackCancelGuard.reset()
                 fallbackRefreshGuard.clear()
+                if (config.autoHide) HostChromeAutoHideBinding.reset(root)
                 glowView?.resetGestureState()
             }
         })
