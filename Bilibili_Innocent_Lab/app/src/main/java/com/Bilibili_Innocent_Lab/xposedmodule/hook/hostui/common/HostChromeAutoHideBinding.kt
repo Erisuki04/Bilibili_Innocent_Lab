@@ -268,7 +268,7 @@ internal object HostChromeAutoHideBinding {
             state.policy.onScroll(wholeDelta, atTop)?.let { state to (it to wholeDelta) }
         } ?: return
         ModernHookLog.info("[BIL] chrome-auto-hide: compose transition=${transition.second.first} dy=${transition.second.second} atTop=$atTop")
-        applyVisibility(transition.first, transition.second)
+        applyVisibility(transition.first, transition.second.first)
     }
 
     @Synchronized
