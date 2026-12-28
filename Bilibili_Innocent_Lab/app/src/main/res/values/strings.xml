@@ -2054,4 +2054,8 @@
     <string name="player_auto_hdr_strength_vivid_tip">Pushes lights and visual effects higher for stronger contrast, with higher power draw and heat.</string>
     <string name="player_auto_hdr_strength_summary">Current: %1$s</string>
     <string name="highlights_player_auto_hdr">Added built-in 10-bit PQ/HLG Auto HDR (SDR to HDR) with scope and strength options. Requires an HDR-capable display; native HDR and protected videos play normally.</string>
+    <string name="host_video_card_size">Video card size</string>
+    <string name="host_video_card_size_tip">Adjust the displayed width of video cards. Default: 100%.</string>
+    <string name="host_video_card_size_current">Card size: %1$d%%</string>
+    <string name="host_video_card_size_default">Default (100%)</string>
 </resources>
