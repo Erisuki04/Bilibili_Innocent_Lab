@@ -9,6 +9,23 @@ import org.junit.Test
 
 class HostChromeAutoHidePolicyTest {
     @Test
+    fun `abs list movement within the same row follows child offset`() {
+        assertEquals(24, estimateAbsListScrollDelta(3, -12, 80, 3, -36, 80))
+        assertEquals(-24, estimateAbsListScrollDelta(3, -36, 80, 3, -12, 80))
+    }
+
+    @Test
+    fun `abs list movement across rows preserves direction and approximate distance`() {
+        assertEquals(30, estimateAbsListScrollDelta(3, -80, 100, 4, -10, 100))
+        assertEquals(-30, estimateAbsListScrollDelta(4, -10, 100, 3, -80, 100))
+    }
+
+    @Test
+    fun `abs list movement clamps large row jumps safely`() {
+        assertEquals(Int.MAX_VALUE, estimateAbsListScrollDelta(0, 0, Int.MAX_VALUE, Int.MAX_VALUE, 0, 1))
+        assertEquals(Int.MIN_VALUE, estimateAbsListScrollDelta(Int.MAX_VALUE, 0, Int.MAX_VALUE, 0, 0, 1))
+    }
+    @Test
     fun `downward feed movement hides only after threshold`() {
         val policy = HostChromeAutoHidePolicy(hideThresholdPx = 28)
         assertNull(policy.onScroll(8))
