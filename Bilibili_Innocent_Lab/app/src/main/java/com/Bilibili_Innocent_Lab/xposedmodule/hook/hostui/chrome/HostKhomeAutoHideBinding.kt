@@ -55,7 +55,6 @@ internal object HostKhomeAutoHideBinding {
         private fun sync() {
             val view = owner.get() ?: return
             val decor = view.rootView as? ViewGroup ?: return
-            root = WeakReference(decor)
             if (!view.isAttachedToWindow || !decor.isAttachedToWindow) return
             val previousRoot = root.get()
             if (previousRoot !== decor) previousRoot?.let(HostChromeAutoHideBinding::reset)
