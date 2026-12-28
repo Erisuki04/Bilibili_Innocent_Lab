@@ -9,6 +9,7 @@ import android.view.ViewTreeObserver
 import android.widget.AbsListView
 import android.widget.ScrollView
 import androidx.recyclerview.widget.RecyclerView
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.modern.ModernHookLog
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
@@ -87,6 +88,7 @@ internal object HostChromeAutoHideBinding {
         // A child already moves with its parent. Registering it separately would double
         // its translation and make the search row drift away from the tab dock.
         state.searchRow = nextSearch?.let { target(it, direction = -1f) }
+        ModernHookLog.info("[BIL] chrome-auto-hide: top attached=${topBar.javaClass.name} search=${nextSearch?.javaClass?.name ?: "none"}")
     }
 
     /**
@@ -97,6 +99,7 @@ internal object HostChromeAutoHideBinding {
     @Synchronized
     fun attachScrollSource(root: View, list: View?) {
         val state = stateFor(root)
+        ModernHookLog.info("[BIL] chrome-auto-hide: scroll source=${list?.javaClass?.name ?: "none"} size=${list?.width ?: 0}x${list?.height ?: 0}")
         val recycler = list as? RecyclerView
         val previous = state.scrollSource?.get()
         if (previous === list) {
@@ -225,6 +228,7 @@ internal object HostChromeAutoHideBinding {
         val state = stateFor(bottomBar.rootView)
         state.bottomBar?.takeIf { it.view.get() !== bottomBar }?.let(::show)
         state.bottomBar = target(bottomBar, direction = 1f)
+        ModernHookLog.info("[BIL] chrome-auto-hide: bottom attached=${bottomBar.javaClass.name} size=${bottomBar.width}x${bottomBar.height}")
     }
 
     @Synchronized
@@ -244,6 +248,7 @@ internal object HostChromeAutoHideBinding {
                     state.policy.onScroll(dy, atTop = !list.canScrollVertically(-1))?.let { state to it }
                 }
         } ?: return
+        ModernHookLog.info("[BIL] chrome-auto-hide: transition=${transition.second} dy=$dy source=${list.javaClass.name}")
         applyVisibility(transition.first, transition.second)
     }
 
