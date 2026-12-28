@@ -1,0 +1,113 @@
+// Copyright (c) 2026 jichuo1
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.chrome
+
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostChromeAutoHideBinding
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
+/**
+ * Bridges the khome Compose lifecycle to the existing View-based auto-hide policy.
+ *
+ * The feed itself is still a native vertical RecyclerView inside the active ViewPager2 page.
+ * We resolve that page on pre-draw, so a stale/off-screen page can never keep driving the bars.
+ */
+internal object HostKhomeAutoHideBinding {
+    private class Lease(owner: View) : View.OnAttachStateChangeListener {
+        private val owner = WeakReference(owner)
+        private val root = WeakReference(owner.rootView as? ViewGroup)
+        private var observer: WeakReference<ViewTreeObserver>? = null
+        private var listening = false
+
+        private val preDraw = ViewTreeObserver.OnPreDrawListener {
+            sync()
+            true
+        }
+
+        fun start() {
+            owner.get()?.addOnAttachStateChangeListener(this)
+            observe()
+            sync()
+        }
+
+        private fun observe() {
+            val view = owner.get() ?: return
+            val decor = root.get() ?: return
+            if (!view.isAttachedToWindow || !decor.isAttachedToWindow) return
+            val current = decor.viewTreeObserver
+            if (!current.isAlive || observer?.get() === current) return
+            stopObserving()
+            current.addOnPreDrawListener(preDraw)
+            observer = WeakReference(current)
+            listening = true
+        }
+
+        private fun sync() {
+            val view = owner.get() ?: return
+            val decor = root.get() ?: return
+            if (!view.isAttachedToWindow || !decor.isAttachedToWindow) return
+            observe()
+
+            val headerId = view.resources.getIdentifier("main_top_layout", "id", view.context.packageName)
+            val frame = HostKhomeTopFloat.locate(view, headerId)
+            if (frame == null) {
+                HostChromeAutoHideBinding.attachScrollSource(decor, null)
+                return
+            }
+
+            HostChromeAutoHideBinding.attachTop(decor, frame.appBar, frame.header)
+            HostChromeAutoHideBinding.attachScrollSource(decor, HostKhomeTopFloat.activeList(frame))
+
+            val tabHostId = view.resources.getIdentifier("tab_host", "id", view.context.packageName)
+            val tabHost = if (tabHostId != 0) decor.findViewById<View>(tabHostId) else null
+            val composeOwner = tabHost?.let(::findAndroidComposeView)
+            val bottom = composeOwner?.let { HostKhomeBottomFloat.locate(it)?.host }
+            if (bottom != null) HostChromeAutoHideBinding.attachBottom(bottom)
+            else HostChromeAutoHideBinding.clearBottom(decor)
+        }
+
+        private fun findAndroidComposeView(root: View): View? {
+            if (root.javaClass.name == "androidx.compose.ui.platform.AndroidComposeView") return root
+            if (root !is ViewGroup) return null
+            for (index in 0 until root.childCount) {
+                findAndroidComposeView(root.getChildAt(index))?.let { return it }
+            }
+            return null
+        }
+
+        private fun stopObserving() {
+            observer?.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDraw)
+            observer = null
+            listening = false
+        }
+
+        fun close() {
+            stopObserving()
+            owner.get()?.removeOnAttachStateChangeListener(this)
+            root.get()?.let(HostChromeAutoHideBinding::reset)
+        }
+
+        override fun onViewAttachedToWindow(v: View) {
+            observe()
+            sync()
+        }
+
+        override fun onViewDetachedFromWindow(v: View) {
+            close()
+        }
+    }
+
+    private val leases = WeakHashMap<View, Lease>()
+
+    @Synchronized
+    fun attach(owner: View) {
+        if (leases.containsKey(owner)) return
+        val lease = Lease(owner)
+        leases[owner] = lease
+        lease.start()
+    }
+}
