@@ -2054,4 +2054,8 @@
     <string name="player_auto_hdr_strength_vivid_tip">進一步拉高燈光與特效高光，對比感更強，功耗與發熱也更高。</string>
     <string name="player_auto_hdr_strength_summary">目前：%1$s</string>
     <string name="highlights_player_auto_hdr">新增內建 10-bit PQ/HLG 自動 HDR（SDR 轉 HDR），支援生效場景與強度選擇；需 HDR 螢幕支援，原生 HDR 與受保護影片照常播放。</string>
+    <string name="host_video_card_size">影片卡片尺寸</string>
+    <string name="host_video_card_size_tip">調整影片卡片顯示寬度。預設：100%。</string>
+    <string name="host_video_card_size_current">目前卡片尺寸：%1$d%%</string>
+    <string name="host_video_card_size_default">恢復預設（100%）</string>
 </resources>
