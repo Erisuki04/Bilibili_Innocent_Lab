@@ -119,6 +119,14 @@ internal object HostUiCatalogSpecs {
             introducedCatalogVersion = 43
         ),
         intSpec(
+            "host.video_cards.size_percent",
+            FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT,
+            R.string.host_video_card_size,
+            default = 100,
+            range = 80..100,
+            introducedCatalogVersion = 102
+        ),
+        intSpec(
             "host.home_cards.horizontal_dp",
             FeaturePreferences.HOST_HOME_CARD_HORIZONTAL_DP,
             R.string.host_home_card_horizontal,
