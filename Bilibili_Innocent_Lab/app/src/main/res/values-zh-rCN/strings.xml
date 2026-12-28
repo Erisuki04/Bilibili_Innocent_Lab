@@ -2052,4 +2052,8 @@
     <string name="player_auto_hdr_strength_vivid_tip">进一步拉高灯光与特效高光，对比感更强，功耗与发热也更高。</string>
     <string name="player_auto_hdr_strength_summary">当前：%1$s</string>
     <string name="highlights_player_auto_hdr">新增内置 10-bit PQ/HLG 自动 HDR（SDR 转 HDR），支持生效场景与强度选择；需 HDR 屏幕支持，原生 HDR 与受保护视频照常播放。</string>
+    <string name="host_video_card_size">视频卡片尺寸</string>
+    <string name="host_video_card_size_tip">调整视频卡片显示宽度。默认：100%。</string>
+    <string name="host_video_card_size_current">当前卡片尺寸：%1$d%%</string>
+    <string name="host_video_card_size_default">恢复默认（100%）</string>
 </resources>
