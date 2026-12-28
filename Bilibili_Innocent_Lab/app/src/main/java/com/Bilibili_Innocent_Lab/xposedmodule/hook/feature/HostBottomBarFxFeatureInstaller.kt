@@ -22,6 +22,7 @@ internal class HostBottomBarFxFeatureInstaller(
     private val touchGlow: Boolean,
     private val points: VersionAdapter.BottomBarPoints?,
     private val compact: Boolean = false,
+    private val sizePercent: Int = 100,
     private val iconOnly: Boolean = false,
     private val appearance: HostChromeAppearance = HostChromeAppearance(renderer = HostGlassRenderer.SOFTWARE),
     chromePoints: Map<String, HookPoint> = emptyMap(),
@@ -65,7 +66,7 @@ internal class HostBottomBarFxFeatureInstaller(
             }
         }
         val config = HostBottomBarFxConfig(liquidGlass, touchGlow, liquidGlass && compact, liquidGlass && iconOnly, appearance,
-            mineGarbDim = mineGarbDim, badgeAccent = liquidGlass && badgeAccent)
+            mineGarbDim = mineGarbDim, badgeAccent = liquidGlass && badgeAccent, sizePercent = sizePercent)
         fun attach(host: ViewGroup) {
             observed()
             HostBottomBarFxController.attach(host, config, onApplied = ::applied, onMissing = {
