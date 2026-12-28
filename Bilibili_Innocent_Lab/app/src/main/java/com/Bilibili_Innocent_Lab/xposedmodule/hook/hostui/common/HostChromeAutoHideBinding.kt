@@ -219,6 +219,11 @@ internal object HostChromeAutoHideBinding {
         stateFor(bottomBar.rootView).bottomBar = target(bottomBar, direction = 1f)
     }
 
+    @Synchronized
+    fun clearBottom(root: View) {
+        states[root.rootView]?.bottomBar = null
+    }
+
     fun onScroll(list: View, dy: Int) {
         if (Looper.myLooper() != Looper.getMainLooper()) return
         val root = list.rootView
