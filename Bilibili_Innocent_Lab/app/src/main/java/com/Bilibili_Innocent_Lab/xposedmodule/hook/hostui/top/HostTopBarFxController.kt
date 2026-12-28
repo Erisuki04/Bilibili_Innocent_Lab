@@ -51,7 +51,8 @@ internal data class HostTopBarFxConfig(
     val liquidGlass: Boolean = true,
     val touchGlow: Boolean = true,
     val appearance: HostChromeAppearance = HostChromeAppearance(),
-    val backgroundPreset: HostBackgroundPreset = HostBackgroundPreset.OFF
+    val backgroundPreset: HostBackgroundPreset = HostBackgroundPreset.OFF,
+    val autoHide: Boolean = false
 )
 
 /** 保留原生分类与搜索区；引擎表面、触控柔光、收岛和状态栏融合分别装配。 */
@@ -82,7 +83,7 @@ internal object HostTopBarFxController {
         onMissing: () -> Unit = {},
         onError: (Throwable) -> Unit = { ModernHookLog.error("[BIL] 顶栏装配失败", it) }
     ) {
-        if (!config.liquidGlass && !config.touchGlow) return
+        if (!config.liquidGlass && !config.touchGlow && !config.autoHide) return
         attachments.post(root, { attachInternal(root, fragment, config, searchFieldName) },
             onApplied, onMissing, onError)
     }
@@ -97,10 +98,10 @@ internal object HostTopBarFxController {
         if (root in attachedRoots) return true
         val hierarchy = locateTopBarHierarchy(root, fragment, searchFieldName) ?: return false
         val topBarDock = hierarchy.topBarDock
-        HostChromeAutoHideBinding.attachTop(root, topBarDock, hierarchy.searchRow)
+        if (config.autoHide) HostChromeAutoHideBinding.attachTop(root, topBarDock, hierarchy.searchRow)
         val viewPager = findViewPager(root)
         val pageActions = HostTopIslandPageActions(root, viewPager)
-        HostChromeAutoHideBinding.attachScrollSource(pageActions.visibleList())
+        if (config.autoHide) HostChromeAutoHideBinding.attachScrollSource(pageActions.visibleList())
         if (!topBarDock.isAttachedToWindow || topBarDock.width <= 0 || topBarDock.height <= 0) return false
         if (!config.liquidGlass) {
             if (config.touchGlow) HostTouchGlowBinding.attach(topBarDock)
