@@ -128,11 +128,6 @@ internal class HostDetailSurfaces(
             else if (view is ViewGroup) for (i in 0 until view.childCount) collectBodyText(view.getChildAt(i), depth + 1)
         }
         found.filterValues { it == Role.BODY }.keys.forEach { collectBodyText(it, 0) }
-        val nextTextSet = bodyTexts.mapNotNull { it.get() }.toSet()
-        for (ref in bodyTextViews) {
-            val previous = ref.get() ?: continue
-            if (previous !in nextTextSet) originalTextStyles.remove(previous)?.let { restoreTextStyle(previous, it) }
-        }
         bodyTextViews = bodyTexts
         for (view in targets.keys.toList()) if (view !in found) {
             targets.remove(view)?.close()
@@ -294,11 +289,7 @@ internal class HostDetailSurfaces(
             if (view.paddingTop != top || view.paddingBottom != bottom) {
                 view.setPadding(style.paddingLeft, top, style.paddingRight, bottom)
             }
-            val nextLineSpacing = style.lineSpacingExtra * spacingScale
-            if (kotlin.math.abs(view.lineSpacingExtra - nextLineSpacing) > 0.1f ||
-                kotlin.math.abs(view.lineSpacingMultiplier - style.lineSpacingMultiplier) > 0.001f) {
-                view.setLineSpacing(nextLineSpacing, style.lineSpacingMultiplier)
-            }
+            view.setLineSpacing(style.lineSpacingExtra * spacingScale, style.lineSpacingMultiplier)
             val margins = style.margins
             val params = view.layoutParams as? ViewGroup.MarginLayoutParams
             if (margins != null && params != null) {
