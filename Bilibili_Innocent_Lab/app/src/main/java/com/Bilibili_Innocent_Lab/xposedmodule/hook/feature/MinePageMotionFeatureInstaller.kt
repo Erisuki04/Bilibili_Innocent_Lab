@@ -150,7 +150,7 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
                 }
             }
             runCatching {
-                logInfo("mine_page_structure", "[BIL] mine_page_structure nodes=\${lines.size}\\n" + lines.joinToString("\\n"))
+                logInfo("mine_page_structure", "[BIL] mine_page_structure nodes=\${lines.size}\n" + lines.joinToString("\n"))
             }
         }
 
