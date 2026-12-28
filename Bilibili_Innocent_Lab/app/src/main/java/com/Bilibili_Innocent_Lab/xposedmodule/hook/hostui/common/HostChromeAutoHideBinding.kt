@@ -5,6 +5,8 @@ package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common
 
 import android.os.Looper
 import android.view.View
+import android.view.ViewTreeObserver
+import android.widget.ScrollView
 import androidx.recyclerview.widget.RecyclerView
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -40,8 +42,11 @@ internal object HostChromeAutoHideBinding {
         var topBar: Target? = null
         var searchRow: Target? = null
         var bottomBar: Target? = null
-        var scrollSource: WeakReference<RecyclerView>? = null
+        var scrollSource: WeakReference<View>? = null
         var scrollListener: RecyclerView.OnScrollListener? = null
+        var scrollObserver: WeakReference<ViewTreeObserver>? = null
+        var scrollChangedListener: ViewTreeObserver.OnScrollChangedListener? = null
+        var lastScrollY: Int = 0
     }
 
     private val states = WeakHashMap<View, State>()
@@ -67,13 +72,23 @@ internal object HostChromeAutoHideBinding {
         val state = stateFor(root)
         val recycler = list as? RecyclerView
         val previous = state.scrollSource?.get()
-        if (previous === recycler) return
+        if (previous === list) {
+            if (recycler != null && state.scrollListener != null) return
+            if (recycler == null && state.scrollChangedListener != null &&
+                state.scrollObserver?.get()?.isAlive == true) return
+        }
 
         // Only the currently visible page may drive chrome visibility. Remove the old
         // page listener before binding a newly selected tab, and clear it for unsupported lists.
-        state.scrollListener?.let { listener -> previous?.removeOnScrollListener(listener) }
+        state.scrollListener?.let { listener -> (previous as? RecyclerView)?.removeOnScrollListener(listener) }
+        state.scrollObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
+            state.scrollChangedListener?.let(observer::removeOnScrollChangedListener)
+        }
         state.scrollSource = null
         state.scrollListener = null
+        state.scrollObserver = null
+        state.scrollChangedListener = null
+
         if (recycler != null) {
             val listener = object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -83,7 +98,43 @@ internal object HostChromeAutoHideBinding {
             state.scrollSource = WeakReference(recycler)
             state.scrollListener = listener
             recycler.addOnScrollListener(listener)
+            return
         }
+
+        // ScrollView and AndroidX NestedScrollView expose scrollY without replacing
+        // the host's own OnScrollChangeListener. Observe the root VTO instead.
+        if (list != null && isSupportedVerticalScrollView(list)) {
+            val observer = root.rootView.viewTreeObserver
+            if (!observer.isAlive) return
+            val sourceRef = WeakReference(list)
+            val rootRef = WeakReference(root.rootView)
+            state.lastScrollY = list.scrollY
+            val listener = ViewTreeObserver.OnScrollChangedListener {
+                val source = sourceRef.get() ?: return@OnScrollChangedListener
+                val currentRoot = rootRef.get() ?: return@OnScrollChangedListener
+                val currentState = synchronized(this) {
+                    states[currentRoot]?.takeIf { it.scrollSource?.get() === source }
+                } ?: return@OnScrollChangedListener
+                val currentY = source.scrollY
+                val dy = currentY - currentState.lastScrollY
+                currentState.lastScrollY = currentY
+                if (dy != 0) onScroll(source, dy)
+            }
+            state.scrollSource = WeakReference(list)
+            state.scrollObserver = WeakReference(observer)
+            state.scrollChangedListener = listener
+            observer.addOnScrollChangedListener(listener)
+        }
+    }
+
+    private fun isSupportedVerticalScrollView(view: View): Boolean {
+        if (view is ScrollView) return true
+        var type: Class<*>? = view.javaClass
+        while (type != null) {
+            if (type.name == "androidx.core.widget.NestedScrollView") return true
+            type = type.superclass
+        }
+        return false
     }
 
     @Synchronized
@@ -109,10 +160,15 @@ internal object HostChromeAutoHideBinding {
         val state = states[root.rootView] ?: return
         state.policy.reset()
         state.scrollListener?.let { listener ->
-            state.scrollSource?.get()?.removeOnScrollListener(listener)
+            (state.scrollSource?.get() as? RecyclerView)?.removeOnScrollListener(listener)
+        }
+        state.scrollObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
+            state.scrollChangedListener?.let(observer::removeOnScrollChangedListener)
         }
         state.scrollSource = null
         state.scrollListener = null
+        state.scrollObserver = null
+        state.scrollChangedListener = null
         listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach {
             show(it)
         }
