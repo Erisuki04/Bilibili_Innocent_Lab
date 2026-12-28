@@ -51,6 +51,9 @@ jobs:
       - name: Run unit tests
         working-directory: Bilibili_Innocent_Lab
         run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Compile Android instrumented tests
+        working-directory: Bilibili_Innocent_Lab
+        run: ./gradlew --no-daemon assembleDebugAndroidTest
       - name: Build debug APK
         working-directory: Bilibili_Innocent_Lab
         run: ./gradlew --no-daemon assembleDebug
