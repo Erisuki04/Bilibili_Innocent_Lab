@@ -77,19 +77,29 @@ internal class HostKhomeTopFloat {
     /** A host layout pass may have attached pages or replaced their lists. */
     fun markDirty() { dirty = true }
 
-    /** Return only the primary vertical feed from the currently selected khome page. */
+    /** Resolve the selected page feed without assuming RecyclerView or ViewPager2. */
     fun activeList(frame: Frame): View? {
         val content = frame.content ?: return null
-        val pager = findPager(content) ?: return null
-        val strip = pager.getChildAt(0) as? ViewGroup ?: return null
+        val pager = findPager(content) ?: return primaryList(content)
         val index = HostRecyclerAccess.currentItemOf(pager) ?: return null
-        // ViewPager2's RecyclerView may attach only a window of adapter items. Its child index
-        // is not the adapter position once earlier pages have been recycled.
-        val manager = HostRecyclerAccess.layoutManagerOf(strip) ?: return null
-        val getPosition = HostRecyclerAccess.layoutManagerMethodsOf(manager.javaClass).getPosition ?: return null
-        for (childIndex in 0 until strip.childCount) {
-            val page = strip.getChildAt(childIndex)
-            val position = runCatching { getPosition.invoke(manager, page) as? Int }.getOrNull()
+
+        if (HostRecyclerAccess.isViewPager2(pager)) {
+            val strip = pager.getChildAt(0) as? ViewGroup ?: return null
+            // ViewPager2 recycles pages, so child index is not adapter position.
+            val manager = HostRecyclerAccess.layoutManagerOf(strip) ?: return null
+            val getPosition = HostRecyclerAccess.layoutManagerMethodsOf(manager.javaClass).getPosition ?: return null
+            for (childIndex in 0 until strip.childCount) {
+                val page = strip.getChildAt(childIndex)
+                val position = runCatching { getPosition.invoke(manager, page) as? Int }.getOrNull()
+                if (position == index) return primaryList(page)
+            }
+            return null
+        }
+
+        // Legacy ViewPager exposes adapter position through its child LayoutParams.
+        for (childIndex in 0 until pager.childCount) {
+            val page = pager.getChildAt(childIndex)
+            val position = HostRecyclerAccess.layoutParamsPosition(page.layoutParams) as? Int
             if (position == index) return primaryList(page)
         }
         return null
@@ -279,8 +289,8 @@ internal class HostKhomeTopFloat {
         var seen = 0
         fun visit(view: View, depth: Int): Boolean {
             if (depth > 12 || ++seen > 400 || view.visibility != View.VISIBLE) return false
-            if (HostRecyclerAccess.isRecyclerView(view)) {
-                return (view.width <= 0 || view.height <= 0) && HostRecyclerAccess.isVerticalRecyclerView(view)
+            if (HostRecyclerAccess.isVerticalScrollSource(view)) {
+                return view.width <= 0 || view.height <= 0
             }
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) {
@@ -307,7 +317,7 @@ internal class HostKhomeTopFloat {
         var seen = 0
         fun visit(view: View, depth: Int): ViewGroup? {
             if (depth > 6 || ++seen > 96 || view.visibility != View.VISIBLE || view !is ViewGroup) return null
-            if (HostRecyclerAccess.isViewPager2(view)) return view
+            if (HostRecyclerAccess.isViewPager2(view) || HostRecyclerAccess.isViewPager(view)) return view
             for (index in 0 until view.childCount) visit(view.getChildAt(index), depth + 1)?.let { return it }
             return null
         }
@@ -316,16 +326,29 @@ internal class HostKhomeTopFloat {
 
     private fun primaryList(page: View): View? {
         var seen = 0
-        fun visit(view: View, depth: Int): View? {
-            if (depth > 12 || ++seen > 400 || view.visibility != View.VISIBLE) return null
-            if (HostRecyclerAccess.isRecyclerView(view)) {
-                // Horizontal lists are carousels or nested pagers; their children are not the feed.
-                return view.takeIf { HostRecyclerAccess.isVerticalRecyclerView(it) && HostKhomeFloatPolicy.primaryList(it.width, it.height, page.width, page.height) }
+        var best: View? = null
+        var bestArea = -1L
+        var bestDepth = -1
+        fun visit(view: View, depth: Int) {
+            if (depth > 12 || ++seen > 400 || view.visibility != View.VISIBLE) return
+            if (HostRecyclerAccess.isVerticalScrollSource(view) &&
+                HostKhomeFloatPolicy.primaryList(view.width, view.height, page.width, page.height)
+            ) {
+                // Prefer the largest viewport; for equal-sized nested containers prefer the
+                // innermost actual scroller (for example, a RecyclerView inside a wrapper).
+                val area = view.width.toLong() * view.height.toLong()
+                if (area > bestArea || area == bestArea && depth > bestDepth) {
+                    best = view
+                    bestArea = area
+                    bestDepth = depth
+                }
             }
-            if (view is ViewGroup) for (index in 0 until view.childCount) visit(view.getChildAt(index), depth + 1)?.let { return it }
-            return null
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) visit(view.getChildAt(index), depth + 1)
+            }
         }
-        return visit(page, 0)
+        visit(page, 0)
+        return best
     }
 
     private fun refreshFor(list: View, page: View): View? {

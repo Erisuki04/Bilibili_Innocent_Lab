@@ -198,6 +198,18 @@ internal object HostRecyclerAccess {
         }
     }
 
+    /**
+     * Recognize native vertical scrolling containers without binding discovery to one host list class.
+     * Keep this capability set aligned with the non-invasive observers in HostChromeAutoHideBinding.
+     */
+    fun isVerticalScrollSource(view: View): Boolean = when {
+        isRecyclerView(view) -> isVerticalRecyclerView(view)
+        view is android.widget.AbsListView -> true
+        view is android.widget.ScrollView -> true
+        isNestedScrollView(view) -> true
+        else -> false
+    }
+
     fun scrollStateOf(view: View): Int {
         val method = recyclerMethodsOf(view.javaClass).getScrollState ?: return 0
         return try {

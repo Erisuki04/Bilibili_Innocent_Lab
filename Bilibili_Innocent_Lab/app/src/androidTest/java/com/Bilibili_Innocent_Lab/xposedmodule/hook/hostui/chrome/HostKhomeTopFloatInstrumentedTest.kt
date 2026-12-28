@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.TextView
 import android.view.ContextThemeWrapper
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -151,6 +153,56 @@ class HostKhomeTopFloatInstrumentedTest {
             var active: View? = null
             main { active = HostKhomeTopFloat().activeList(frame) }
             assertTrue("The selected adapter page must supply the feed list", active === expected)
+        }
+    }
+
+    @Test fun activeListSupportsMultipleNativeVerticalScrollContainerTypes() {
+        ActivityScenario.launch(NativePaintFixtureActivity::class.java).use { scenario ->
+            lateinit var frame: HostKhomeTopFloat.Frame
+            lateinit var expectedListView: ListView
+            lateinit var expectedScrollView: ScrollView
+            scenario.onActivity { activity ->
+                val context = ContextThemeWrapper(activity, com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar)
+                val root = FrameLayout(context)
+                val content = FrameLayout(context)
+                val pager = ViewPager2(context).apply {
+                    offscreenPageLimit = 1
+                    adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                        override fun getItemCount() = 4
+                        override fun getItemViewType(position: Int) = position
+                        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                            val page = FrameLayout(context).apply { layoutParams = ViewGroup.LayoutParams(-1, -1) }
+                            when (viewType) {
+                                2 -> {
+                                    expectedListView = ListView(context)
+                                    page.addView(expectedListView, FrameLayout.LayoutParams(-1, -1))
+                                }
+                                3 -> {
+                                    expectedScrollView = ScrollView(context)
+                                    page.addView(expectedScrollView, FrameLayout.LayoutParams(-1, -1))
+                                }
+                                else -> page.addView(View(context), FrameLayout.LayoutParams(-1, -1))
+                            }
+                            return object : RecyclerView.ViewHolder(page) {}
+                        }
+                        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+                    }
+                }
+                content.addView(pager, FrameLayout.LayoutParams(-1, -1))
+                root.addView(content, FrameLayout.LayoutParams(-1, -1))
+                activity.setContentView(root)
+                pager.setCurrentItem(2, false)
+                frame = HostKhomeTopFloat.Frame(root, root, content, null)
+            }
+            idle()
+            var active: View? = null
+            main { active = HostKhomeTopFloat().activeList(frame) }
+            assertTrue("A native AbsListView feed should be supported", active === expectedListView)
+
+            main { (frame.content!!.getChildAt(0) as ViewPager2).setCurrentItem(3, false) }
+            idle()
+            main { active = HostKhomeTopFloat().activeList(frame) }
+            assertTrue("A native ScrollView feed should be supported", active === expectedScrollView)
         }
     }
 
