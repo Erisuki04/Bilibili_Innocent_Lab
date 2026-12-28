@@ -75,6 +75,7 @@ internal object HostChromeAutoHideBinding {
         var scrollChangedListener: ViewTreeObserver.OnScrollChangedListener? = null
         var lastScrollY: Int = 0
         var composeScrollEnabled: Boolean = false
+        var composeScrollRemainder: Float = 0f
     }
 
     private val states = WeakHashMap<View, State>()
@@ -115,6 +116,7 @@ internal object HostChromeAutoHideBinding {
         // A page switch starts a fresh hysteresis session. Do not carry a hidden state into
         // a newly selected tab, especially when that tab has no supported vertical feed.
         state.policy.reset()
+        state.composeScrollRemainder = 0f
         listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach(::show)
 
         // Only the currently visible page may drive chrome visibility. Remove the old
@@ -255,14 +257,17 @@ internal object HostChromeAutoHideBinding {
     }
 
     /** Compose LazyListState bridge. Called only for the active khome root. */
-    fun onComposeScroll(root: View, dy: Int, atTop: Boolean) {
-        if (Looper.myLooper() != Looper.getMainLooper() || dy == 0) return
+    fun onComposeScroll(root: View, delta: Float, atTop: Boolean) {
+        if (Looper.myLooper() != Looper.getMainLooper() || !delta.isFinite() || delta == 0f) return
         val transition = synchronized(this) {
-            states[root.rootView]
-                ?.takeIf { it.composeScrollEnabled }
-                ?.let { state -> state.policy.onScroll(dy, atTop)?.let { state to it } }
+            val state = states[root.rootView]?.takeIf { it.composeScrollEnabled } ?: return@synchronized null
+            val accumulated = state.composeScrollRemainder + delta
+            val wholeDelta = accumulated.toInt()
+            state.composeScrollRemainder = accumulated - wholeDelta
+            if (wholeDelta == 0) return@synchronized null
+            state.policy.onScroll(wholeDelta, atTop)?.let { state to (it to wholeDelta) }
         } ?: return
-        ModernHookLog.info("[BIL] chrome-auto-hide: compose transition=${transition.second} dy=$dy atTop=$atTop")
+        ModernHookLog.info("[BIL] chrome-auto-hide: compose transition=${transition.second.first} dy=${transition.second.second} atTop=$atTop")
         applyVisibility(transition.first, transition.second)
     }
 
@@ -270,6 +275,7 @@ internal object HostChromeAutoHideBinding {
     fun reset(root: View) {
         val state = states[root.rootView] ?: return
         state.composeScrollEnabled = false
+        state.composeScrollRemainder = 0f
         state.policy.reset()
         state.scrollListener?.let { listener ->
             (state.scrollSource?.get() as? RecyclerView)?.removeOnScrollListener(listener)
