@@ -83,8 +83,16 @@ internal class HostKhomeTopFloat {
         val pager = findPager(content) ?: return null
         val strip = pager.getChildAt(0) as? ViewGroup ?: return null
         val index = HostRecyclerAccess.currentItemOf(pager) ?: return null
-        val page = strip.getChildAt(index) ?: return null
-        return primaryList(page)
+        // ViewPager2's RecyclerView may attach only a window of adapter items. Its child index
+        // is not the adapter position once earlier pages have been recycled.
+        val manager = HostRecyclerAccess.layoutManagerOf(strip) ?: return null
+        val getPosition = HostRecyclerAccess.layoutManagerMethodsOf(manager.javaClass).getPosition ?: return null
+        for (childIndex in 0 until strip.childCount) {
+            val page = strip.getChildAt(childIndex)
+            val position = runCatching { getPosition.invoke(manager, page) as? Int }.getOrNull()
+            if (position == index) return primaryList(page)
+        }
+        return null
     }
 
     /** Returns true when host layout was changed and the frame about to be drawn is stale. */
