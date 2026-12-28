@@ -15,30 +15,32 @@ internal data class HostBottomBarFxConfig(
     val appearance: HostChromeAppearance = HostChromeAppearance(renderer = HostGlassRenderer.SOFTWARE),
     val mineGarbDim: Boolean = true,
     /** 数量角标改用强调色；只在浮动底栏（会清掉宿主背景）下有意义，默认关闭。 */
-    val badgeAccent: Boolean = false
+    val badgeAccent: Boolean = false,
+    val sizePercent: Int = 100
 ) {
+    val sizeScale: Float get() = sizePercent.coerceIn(80, 120) / 100f {
     val heightDp: Float
-        get() = when {
+        get() = (when {
             !liquidGlass -> HostNavigationMotion.BAR_HEIGHT_DP.toFloat()
             compact && iconOnly -> 44f
             iconOnly -> 48f
             compact -> 52f
             else -> HostNavigationMotion.BAR_HEIGHT_DP.toFloat()
-        }
+        }) * sizeScale
 
     /** 窄屏缩放的高度下限；各档上下限互不重叠，缩小后大小底栏仍可区分。 */
     val minHeightDp: Float
-        get() = when {
+        get() = (when {
             !liquidGlass -> HostNavigationMotion.BAR_HEIGHT_DP.toFloat()
             compact && iconOnly -> 42f
             iconOnly -> 46f
             compact -> 50f
             else -> 56f
-        }
+        }) * sizeScale
 
     fun horizontalMarginDp(parentWidthDp: Float, tabCount: Int): Float {
         if (!liquidGlass) return 0f
-        val baseMargin = 16f
+        val baseMargin = 16f * sizeScale
         if (!iconOnly) return baseMargin
         val normalWidth = (parentWidthDp - baseMargin * 2f).coerceAtLeast(0f)
         // 收窄实际布局，让图标、滑块与触控坐标一起适配；窄屏仍保留每项 44dp 的空间。
