@@ -127,6 +127,7 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerToolbarElements
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MerchandiseFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MineVipFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MineComponentFilterFeatureInstaller
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MinePageMotionFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PausedAdFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PgcAutoActivityPopupFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerPortraitFeatureInstaller
@@ -1549,6 +1550,9 @@ class HookEntry : XposedModule() {
                     )
                 )
             )
+
+            // “我的”页独立入场动画：不依赖壁纸/卡片开关，也不改宿主 Fragment 事务。
+            featureInstallCoordinator.installAll(listOf(MinePageMotionFeatureInstaller()))
 
             featureInstallCoordinator.installAll(
                 listOf(
