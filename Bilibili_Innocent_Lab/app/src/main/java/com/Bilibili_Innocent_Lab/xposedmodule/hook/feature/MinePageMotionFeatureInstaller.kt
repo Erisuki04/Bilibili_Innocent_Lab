@@ -102,7 +102,7 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
             val shouldAnimate = synchronized(visibility) {
                 val wasVisible = visibility[target] == true
                 visibility[target] = true
-                !wasVisible
+                MinePageMotionPolicy.shouldEnter(isMinePage = true, isVisible = true, wasVisible = wasVisible)
             }
             if (!shouldAnimate) return
             val fragmentRef = WeakReference(target)
