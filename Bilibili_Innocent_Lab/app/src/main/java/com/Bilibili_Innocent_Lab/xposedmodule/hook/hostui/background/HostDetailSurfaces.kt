@@ -219,7 +219,8 @@ internal class HostDetailSurfaces(panel: ViewGroup, private val owned: MutableMa
         )
     }
 
-    private fun frosted(role: Role) = role == Role.HEADER || role == Role.OVERLAY
+    // 正文容器（简介/评论页内容）也使用同一套壁纸采样磨砂材质；不对列表条目逐项采样。
+    private fun frosted(role: Role) = role == Role.HEADER || role == Role.BODY || role == Role.OVERLAY
 
     fun detach() {
         for (target in targets.values) target.close()
