@@ -98,6 +98,9 @@ internal object HostTopBarFxController {
         val hierarchy = locateTopBarHierarchy(root, fragment, searchFieldName) ?: return false
         val topBarDock = hierarchy.topBarDock
         HostChromeAutoHideBinding.attachTop(root, topBarDock, hierarchy.searchRow)
+        val viewPager = findViewPager(root)
+        val pageActions = HostTopIslandPageActions(root, viewPager)
+        HostChromeAutoHideBinding.attachScrollSource(pageActions.visibleList())
         if (!topBarDock.isAttachedToWindow || topBarDock.width <= 0 || topBarDock.height <= 0) return false
         if (!config.liquidGlass) {
             if (config.touchGlow) HostTouchGlowBinding.attach(topBarDock)
@@ -212,8 +215,6 @@ internal object HostTopBarFxController {
         // 4. 周期性清理与对齐调度
         val initialTopPadding = barHeight + marginV * 2
         val parent = topBarDock.parent as? ViewGroup
-        val viewPager = (if (parent != null) findViewPager(parent) else null) ?: findViewPager(root)
-        val pageActions = HostTopIslandPageActions(root, viewPager)
         val island = if (config.liquidGlass) {
             HostTopIslandBinding.attach(topBarDock, hierarchy.tabContainer, initialDensity, glowView, backdrop,
                 palette.primary, pageActions)
