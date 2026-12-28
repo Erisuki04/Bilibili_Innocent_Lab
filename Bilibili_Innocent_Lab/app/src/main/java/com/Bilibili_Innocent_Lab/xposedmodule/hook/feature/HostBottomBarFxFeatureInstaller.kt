@@ -22,13 +22,13 @@ internal class HostBottomBarFxFeatureInstaller(
     private val touchGlow: Boolean,
     private val points: VersionAdapter.BottomBarPoints?,
     private val compact: Boolean = false,
-    private val sizePercent: Int = 100,
     private val iconOnly: Boolean = false,
     private val appearance: HostChromeAppearance = HostChromeAppearance(renderer = HostGlassRenderer.SOFTWARE),
     chromePoints: Map<String, HookPoint> = emptyMap(),
     semanticsPoint: HomeChromeSemanticsPoint? = null,
     private val mineGarbDim: Boolean = true,
-    private val badgeAccent: Boolean = false
+    private val badgeAccent: Boolean = false,
+    private val sizePercent: Int = 100
 ) : FeatureInstaller {
     override val id: String = ID
     private val firstHit = AtomicBoolean(false)
