@@ -277,11 +277,12 @@ internal object HostTopBarFxController {
                 (it.parent as? View)?.let { head -> if (head.background != null) head.background = null }
             }
             refreshTheme(current)
+            val visibleList = pageActions.visibleList()
+            HostChromeAutoHideBinding.attachScrollSource(visibleList)
             if (fusion == null && topBarDock.isShown) {
                 val targetDensity = liveDensity()
                 val targetPadding = liveTopPadding(targetDensity)
-                val list = pageActions.visibleList()
-                HostChromeAutoHideBinding.attachScrollSource(list)
+                val list = visibleList
                 if (fallbackListRef?.get() !== list) {
                     fallbackListRef = list?.let(::WeakReference)
                     fallbackAnchorGuard.clear()
