@@ -240,6 +240,7 @@ internal object FeaturePreferences {
     const val HOST_CARD_ACRYLIC = "host_card_acrylic"
     const val HOST_CARD_MATERIAL = "host_card_material"
     const val HOST_VIDEO_CARD_RADIUS_DP = "host_video_card_radius_dp"
+    const val HOST_VIDEO_CARD_SIZE_PERCENT = "host_video_card_size_percent"
     const val HOST_HOME_CARD_HORIZONTAL_DP = "host_home_card_horizontal_dp"
     const val HOST_HOME_CARD_VERTICAL_DP = "host_home_card_vertical_dp"
     const val HOST_BACKGROUND_PRESET = "host_background_preset"
