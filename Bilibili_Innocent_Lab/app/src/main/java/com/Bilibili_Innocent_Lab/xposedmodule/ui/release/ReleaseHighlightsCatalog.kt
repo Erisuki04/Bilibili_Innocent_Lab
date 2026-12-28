@@ -526,6 +526,9 @@ internal object ReleaseHighlightsCatalog {
                     SettingsCatalog.ID_PLAYER_AUTO_HDR_STRENGTH
                 )
             ))
+    ), automatic = false), ReleaseHighlightsBatch(65, listOf(
+        ReleaseHighlight("host-chrome-auto-hide", HighlightKind.NEW, R.string.host_chrome_auto_hide_tip,
+            HighlightDestination("host.chrome.auto_hide.enabled"))
     ), automatic = false))
     val currentRevision: Int get() = batches.maxOf { it.revision }
     val destinations get() = batches.sortedByDescending { it.revision }.flatMap { it.entries }

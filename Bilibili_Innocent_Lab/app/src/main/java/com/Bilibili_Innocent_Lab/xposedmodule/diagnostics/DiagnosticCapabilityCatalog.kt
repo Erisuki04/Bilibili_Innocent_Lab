@@ -23,8 +23,15 @@ internal object DiagnosticCapabilityCatalog {
      * 客户端是按 "比我已知的版本更新" 做增量的，
      * VERSION 涨了却没有任何条目标在新版本上，增量就是空集（有测试钉住）。
      */
-    const val VERSION = 59
+    const val VERSION = 60
     val definitions = listOf(
+        DiagnosticCapabilityDefinition(
+            "host_chrome_auto_hide",
+            "home_top_bar_purify",
+            R.string.host_chrome_auto_hide,
+            setOf("host.chrome.auto_hide.enabled"),
+            introducedCatalogVersion = 60
+        ),
         DiagnosticCapabilityDefinition(
             "player_auto_hdr",
             "player_capabilities",

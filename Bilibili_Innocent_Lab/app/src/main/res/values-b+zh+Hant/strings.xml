@@ -268,7 +268,7 @@
     <string name="host_bottom_bar_touch_glow">底部導覽列觸控光暈</string>
     <string name="host_bottom_bar_touch_glow_tip">開啟後，觸碰底部導覽列圖示時顯示光暈，光暈隨觸點移動和變化。重新啟動嗶哩嗶哩後生效。</string>
     <string name="host_chrome_auto_hide">捲動時自動隱藏頂欄和底部導覽列</string>
-    <string name="host_chrome_auto_hide_tip">向上捲動內容時自動收起首頁頂欄和底部導覽列，向下捲動或回到清單頂部時恢復。目前支援傳統 View 清單，重新啟動嗶哩嗶哩後生效。</string>
+    <string name="host_chrome_auto_hide_tip">向上捲動內容時自動收起首頁頂欄和底部導覽列，向下捲動或回到清單頂部時恢復。目前僅支援傳統 View 頂欄、底部導覽列和縱向 RecyclerView 影片清單；Compose 導覽列及 LazyColumn 清單暫不支援。重新啟動嗶哩嗶哩後生效。</string>
     <string name="host_top_bar_liquid_glass">頂欄懸浮膠囊</string>
     <string name="host_top_bar_liquid_glass_tip">開啟後，嗶哩嗶哩頂欄顯示為懸浮玻璃膠囊，保留原版分頁指示器和個人裝扮配色。影片清單延伸至狀態列下方，頂欄下方的模糊逐漸減弱。算繪負載略有增加。重新啟動嗶哩嗶哩後生效。</string>
     <string name="host_glass_material">玻璃材質</string>

@@ -245,7 +245,7 @@
     <string name="host_bottom_bar_touch_glow">Bottom bar touch glow</string>
     <string name="host_bottom_bar_touch_glow_tip">Shows a glow on bottom bar icons that moves and changes as you touch them. Restart Bilibili to apply.</string>
     <string name="host_chrome_auto_hide">Auto-hide top and bottom bars while scrolling</string>
-    <string name="host_chrome_auto_hide_tip">Hides the home top and bottom bars while scrolling down, and restores them when scrolling up or returning to the top. Applies to supported classic View lists. Restart Bilibili to apply.</string>
+    <string name="host_chrome_auto_hide_tip">Hides the home top and bottom bars while scrolling down, and restores them when scrolling up or returning to the top. Applies to supported legacy View top/bottom bars and vertical RecyclerView feeds only. Compose bars and LazyColumn feeds are not supported yet. Restart Bilibili to apply.</string>
     <string name="host_top_bar_liquid_glass">Floating top bar</string>
     <string name="host_top_bar_liquid_glass_tip">Shows the top bar as a floating glass capsule and keeps the original tab indicator and theme colors. The feed extends beneath the status bar, with a blur that fades below the top bar. Rendering costs increase slightly. Restart Bilibili to apply.</string>
     <string name="host_glass_material">Glass material</string>

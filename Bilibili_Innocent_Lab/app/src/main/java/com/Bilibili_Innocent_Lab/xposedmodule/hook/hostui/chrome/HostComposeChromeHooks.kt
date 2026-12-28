@@ -63,6 +63,9 @@ internal object HostComposeChromeHooks {
         glass: Boolean, touchGlow: Boolean, appearance: HostChromeAppearance,
         bottom: HostBottomBarFxConfig? = null, onObserved: () -> Unit, onApplied: () -> Unit, onError: (Throwable) -> Unit,
         semanticsPoint: HomeChromeSemanticsPoint? = null): Boolean {
+        // Auto-hide is wired to legacy View bars and RecyclerView feeds only. Do not register
+        // a no-op Compose painter for auto-hide-only installs or report that path as applied.
+        if (!glass && !touchGlow) return false
         val loader = environment.classLoader ?: return false
         val resolved = HomeChromeComposeLocator.resolve(loader, points)
         val point = resolved[family] ?: return false

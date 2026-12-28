@@ -15,13 +15,32 @@ import org.junit.Test
 import java.io.File
 
 class DiagnosticCapabilityCatalogTest {
+    fun `v60 home chrome auto hide maps to the existing home chrome group without invented runtime evidence`() {
+        assertTrue(DiagnosticCapabilityCatalog.VERSION >= 60)
+        assertTrue(
+            "Server MAX_FEATURES hard cap is 256; found ${DiagnosticCapabilityCatalog.leafIds.size}",
+            DiagnosticCapabilityCatalog.leafIds.size <= 256
+        )
+        assertEquals(253, DiagnosticCapabilityCatalog.leafIds.size)
+        val added = DiagnosticCapabilityCatalog.definitions.filter { it.introducedCatalogVersion == 60 }
+        assertEquals(setOf("host_chrome_auto_hide"), added.map { it.id }.toSet())
+        val capability = added.single()
+        assertEquals("home_top_bar_purify", capability.parentId)
+        assertEquals(setOf("host.chrome.auto_hide.enabled"), capability.settingIds)
+        assertEquals(SettingsCatalog.byId.getValue("host.chrome.auto_hide.enabled").labelRes, capability.labelRes)
+        assertEquals(0, DiagnosticCapabilityCatalog.runtimeSupport(capability.id))
+        val descriptor = DiagnosticFeatureRegistry.descriptorOrNull(capability.id)
+        assertNotNull(descriptor)
+        assertFalse(descriptor!!.runtimeEvidenceExpected)
+    }
+
     fun `v59 player auto hdr leaf covers all three settings without invented runtime evidence`() {
         assertTrue(DiagnosticCapabilityCatalog.VERSION >= 59)
         assertTrue(
             "Server MAX_FEATURES hard cap is 256; found ${DiagnosticCapabilityCatalog.leafIds.size}",
             DiagnosticCapabilityCatalog.leafIds.size <= 256
         )
-        assertEquals(252, DiagnosticCapabilityCatalog.leafIds.size)
+        assertEquals(253, DiagnosticCapabilityCatalog.leafIds.size)
         val added = DiagnosticCapabilityCatalog.definitions.filter { it.introducedCatalogVersion == 59 }
         assertEquals(setOf("player_auto_hdr"), added.map { it.id }.toSet())
         val leaf = added.single()
@@ -506,6 +525,7 @@ class DiagnosticCapabilityCatalogTest {
         val toolbar = DiagnosticCapabilityCatalog.childrenOf("player_toolbar_elements")
         assertEquals(4, toolbar.size)
         toolbar.forEach { assertEquals(2, DiagnosticCapabilityCatalog.runtimeSupport(it.id)) }
+        runIsolated { s -> s.`v60 home chrome auto hide maps to the existing home chrome group without invented runtime evidence`() }
         runIsolated { s -> s.`v59 player auto hdr leaf covers all three settings without invented runtime evidence`() }
         runIsolated { s -> s.`v58 host perf capabilities are four independent self-parent leaves within server budget`() }
         runIsolated { s -> s.`v57 player super resolution leaf covers all three settings without invented runtime evidence`() }
