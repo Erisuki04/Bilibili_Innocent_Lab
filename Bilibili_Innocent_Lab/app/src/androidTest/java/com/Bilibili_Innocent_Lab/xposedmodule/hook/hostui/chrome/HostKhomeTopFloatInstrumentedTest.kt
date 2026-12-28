@@ -51,6 +51,57 @@ class HostKhomeTopFloatInstrumentedTest {
     private class Fixture(val root: CoordinatorLayout, val appBar: AppBarLayout, val owner: View, val content: FrameLayout,
                           val pager: ViewPager2, val list: RecyclerView, val refresh: SwipeRefreshLayout, val strip: ViewGroup)
 
+    @Test fun switchingFeedRestoresOldTargetsAndShowsChromeForNewPage() {
+        ActivityScenario.launch(NativePaintFixtureActivity::class.java).use { scenario ->
+            lateinit var root: FrameLayout
+            lateinit var top: View
+            lateinit var oldBottom: View
+            lateinit var newBottom: View
+            lateinit var firstList: RecyclerView
+            lateinit var secondList: RecyclerView
+            scenario.onActivity { activity ->
+                val context = ContextThemeWrapper(activity, com.google.android.material.R.style.Theme_MaterialComponents_Light_NoActionBar)
+                root = FrameLayout(context)
+                top = View(context)
+                oldBottom = View(context)
+                newBottom = View(context)
+                firstList = object : RecyclerView(context) {
+                    override fun canScrollVertically(direction: Int) = true
+                }
+                secondList = object : RecyclerView(context) {
+                    override fun canScrollVertically(direction: Int) = true
+                }
+                root.addView(top, FrameLayout.LayoutParams(100, 40, Gravity.TOP))
+                root.addView(oldBottom, FrameLayout.LayoutParams(100, 40, Gravity.BOTTOM))
+                root.addView(newBottom, FrameLayout.LayoutParams(100, 40, Gravity.BOTTOM))
+                root.addView(firstList, FrameLayout.LayoutParams(1, 1))
+                root.addView(secondList, FrameLayout.LayoutParams(1, 1))
+                activity.setContentView(root)
+            }
+            idle()
+            main {
+                HostChromeAutoHideBinding.attachTop(root, top)
+                HostChromeAutoHideBinding.attachBottom(oldBottom)
+                HostChromeAutoHideBinding.attachScrollSource(root, firstList)
+                HostChromeAutoHideBinding.onScroll(firstList, 32)
+            }
+            SystemClock.sleep(260)
+            idle()
+            main {
+                assertEquals(View.INVISIBLE, top.visibility)
+                assertEquals(View.INVISIBLE, oldBottom.visibility)
+                HostChromeAutoHideBinding.attachBottom(newBottom)
+                assertEquals("Replacing a hidden bottom target restores the old view", View.VISIBLE, oldBottom.visibility)
+                HostChromeAutoHideBinding.attachScrollSource(root, secondList)
+                assertEquals("A new feed starts with the chrome shown", View.VISIBLE, top.visibility)
+                assertEquals(View.VISIBLE, newBottom.visibility)
+                HostChromeAutoHideBinding.clearBottom(root)
+                assertEquals("Clearing a bottom target restores it first", View.VISIBLE, newBottom.visibility)
+                HostChromeAutoHideBinding.reset(root)
+            }
+        }
+    }
+
     @Test fun activeListUsesPagerAdapterPositionAfterEarlierPagesAreRecycled() {
         ActivityScenario.launch(NativePaintFixtureActivity::class.java).use { scenario ->
             lateinit var frame: HostKhomeTopFloat.Frame

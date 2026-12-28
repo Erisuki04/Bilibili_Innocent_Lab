@@ -80,12 +80,13 @@ internal object HostChromeAutoHideBinding {
     @Synchronized
     fun attachTop(root: View, topBar: View, searchRow: View? = null) {
         val state = stateFor(root)
+        val nextSearch = searchRow?.takeUnless { isDescendantOf(it, topBar) }
+        state.topBar?.takeIf { it.view.get() !== topBar }?.let(::show)
+        state.searchRow?.takeIf { it.view.get() !== nextSearch }?.let(::show)
         state.topBar = target(topBar, direction = -1f)
         // A child already moves with its parent. Registering it separately would double
         // its translation and make the search row drift away from the tab dock.
-        state.searchRow = searchRow
-            ?.takeUnless { isDescendantOf(it, topBar) }
-            ?.let { target(it, direction = -1f) }
+        state.searchRow = nextSearch?.let { target(it, direction = -1f) }
     }
 
     /**
@@ -105,6 +106,11 @@ internal object HostChromeAutoHideBinding {
             if (recycler == null && list !is AbsListView && state.scrollChangedListener != null &&
                 state.scrollObserver?.get()?.isAlive == true) return
         }
+
+        // A page switch starts a fresh hysteresis session. Do not carry a hidden state into
+        // a newly selected tab, especially when that tab has no supported vertical feed.
+        state.policy.reset()
+        listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach(::show)
 
         // Only the currently visible page may drive chrome visibility. Remove the old
         // page listener before binding a newly selected tab, and clear it for unsupported lists.
@@ -216,12 +222,16 @@ internal object HostChromeAutoHideBinding {
 
     @Synchronized
     fun attachBottom(bottomBar: View) {
-        stateFor(bottomBar.rootView).bottomBar = target(bottomBar, direction = 1f)
+        val state = stateFor(bottomBar.rootView)
+        state.bottomBar?.takeIf { it.view.get() !== bottomBar }?.let(::show)
+        state.bottomBar = target(bottomBar, direction = 1f)
     }
 
     @Synchronized
     fun clearBottom(root: View) {
-        states[root.rootView]?.bottomBar = null
+        val state = states[root.rootView] ?: return
+        state.bottomBar?.let(::show)
+        state.bottomBar = null
     }
 
     fun onScroll(list: View, dy: Int) {

@@ -27,6 +27,8 @@ internal object HostKhomeAutoHideBinding {
         private var topBar: WeakReference<View>? = null
         private var searchRow: WeakReference<View>? = null
         private var bottomBar: WeakReference<View>? = null
+        private var hasScrollSourceSnapshot = false
+        private var scrollSourceSnapshot: WeakReference<View>? = null
 
         val isActive: Boolean get() = active
 
@@ -60,6 +62,8 @@ internal object HostKhomeAutoHideBinding {
             if (previousRoot !== decor) previousRoot?.let {
                 HostChromeAutoHideBinding.reset(it)
                 HostChromeAutoHideBinding.clearBottom(it)
+                hasScrollSourceSnapshot = false
+                scrollSourceSnapshot = null
             }
             root = WeakReference(decor)
             observe()
@@ -72,6 +76,8 @@ internal object HostKhomeAutoHideBinding {
                 topBar = null
                 searchRow = null
                 bottomBar = null
+                hasScrollSourceSnapshot = false
+                scrollSourceSnapshot = null
                 return
             }
 
@@ -80,7 +86,12 @@ internal object HostKhomeAutoHideBinding {
                 topBar = WeakReference(frame.appBar)
                 searchRow = frame.header?.let { WeakReference(it) }
             }
-            HostChromeAutoHideBinding.attachScrollSource(decor, topFloat.activeList(frame))
+            val activeList = topFloat.activeList(frame)
+            if (!hasScrollSourceSnapshot || scrollSourceSnapshot?.get() !== activeList) {
+                HostChromeAutoHideBinding.attachScrollSource(decor, activeList)
+                scrollSourceSnapshot = activeList?.let(::WeakReference)
+                hasScrollSourceSnapshot = true
+            }
 
             val tabHostId = view.resources.getIdentifier("tab_host", "id", view.context.packageName)
             val tabHost = if (tabHostId != 0) decor.findViewById<View>(tabHostId) else null
@@ -142,6 +153,8 @@ internal object HostKhomeAutoHideBinding {
             topBar = null
             searchRow = null
             bottomBar = null
+            hasScrollSourceSnapshot = false
+            scrollSourceSnapshot = null
         }
     }
 
