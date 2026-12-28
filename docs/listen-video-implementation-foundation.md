@@ -165,3 +165,22 @@ The user also requested the transparent-glass treatment seen on BiliPai's video 
 3. Detail content text size is independently adjustable and defaults to 100%; changing it does not resize player controls or home video cards.
 4. Reset returns typography to 100% without altering other appearance preferences.
 5. View and Compose implementations are validated separately on Bilibili 9.25.0; unknown layouts fail open to the original host UI.
+
+
+## Follow-up source audit: existing detail-surface renderer
+
+A deeper repository audit found `HostDetailSurfaces` and `HostDetailOverlay`, which are more relevant to the requested detail-page glass treatment than the home chrome installers.
+
+Verified behavior in the current source:
+- `HostDetailSurfaces` already discovers a narrowly scoped View hierarchy using semantic/resource names: `tabs_back_board`, `cmt3_page_title_container`, the direct `pager` child, `shadow_dig`, `fake_input_layout`, and selected floating overlays.
+- It deliberately excludes image views, protected page roots, external page owners, and RecyclerView row contents. This is a useful lifecycle and traversal pattern for detail UI.
+- It uses `LumenSurfaceSession` / `LumenSurfaceBinding` and weak references to bind surface treatments, with a bounded surface count. `HostDetailOverlay` restores the original background and padding on close.
+- This is not yet proof that the current video player's “简介 / 评论” tab strip and body are covered on Bilibili 9.25.0. The class comment describes a video foreground and independent comment panel, but its locator names and install owner must still be verified against the target runtime.
+- It is also not a font-size implementation. It only handles surface materials and text contrast restoration.
+
+Implementation implication:
+1. Prefer extending or reusing `HostDetailSurfaces` only after confirming its installer reaches the exact 9.25.0 video detail panel and that the discovered `pager` contains the intended description/comment content.
+2. Keep the tab strip and content panel as separate semantic roles so the user can choose a glass style without accidentally applying it to the player or unrelated overlays.
+3. Add an explicit setting gate around this detail surface feature; do not piggyback on the home top-bar / background enable switches.
+4. Typography needs its own View/Compose text-node locator and reversible property ledger. The current `HostDetailSurfaces` text contrast tracking is not a safe basis for changing font size.
+5. Before adding settings controls, trace the actual settings renderer's supported integer control presentation and the HookEntry preference-to-installer wiring. A catalog-only slider would be misleading if no runtime consumer exists.
