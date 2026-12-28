@@ -6,6 +6,7 @@ package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common
 import android.os.Looper
 import android.view.View
 import android.view.ViewTreeObserver
+import android.widget.AbsListView
 import android.widget.ScrollView
 import androidx.recyclerview.widget.RecyclerView
 import java.lang.ref.WeakReference
@@ -44,6 +45,11 @@ internal object HostChromeAutoHideBinding {
         var bottomBar: Target? = null
         var scrollSource: WeakReference<View>? = null
         var scrollListener: RecyclerView.OnScrollListener? = null
+        var absListPreDrawObserver: WeakReference<ViewTreeObserver>? = null
+        var absListPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
+        var lastAbsFirstVisibleItem: Int? = null
+        var lastAbsFirstChildTop: Int = 0
+        var lastAbsFirstChildHeight: Int = 0
         var scrollObserver: WeakReference<ViewTreeObserver>? = null
         var scrollChangedListener: ViewTreeObserver.OnScrollChangedListener? = null
         var lastScrollY: Int = 0
@@ -74,18 +80,28 @@ internal object HostChromeAutoHideBinding {
         val previous = state.scrollSource?.get()
         if (previous === list) {
             if (recycler != null && state.scrollListener != null) return
-            if (recycler == null && state.scrollChangedListener != null &&
+            if (list is AbsListView && state.absListPreDrawListener != null &&
+                state.absListPreDrawObserver?.get()?.isAlive == true) return
+            if (recycler == null && list !is AbsListView && state.scrollChangedListener != null &&
                 state.scrollObserver?.get()?.isAlive == true) return
         }
 
         // Only the currently visible page may drive chrome visibility. Remove the old
         // page listener before binding a newly selected tab, and clear it for unsupported lists.
         state.scrollListener?.let { listener -> (previous as? RecyclerView)?.removeOnScrollListener(listener) }
+        state.absListPreDrawObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
+            state.absListPreDrawListener?.let(observer::removeOnPreDrawListener)
+        }
         state.scrollObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
             state.scrollChangedListener?.let(observer::removeOnScrollChangedListener)
         }
         state.scrollSource = null
         state.scrollListener = null
+        state.absListPreDrawObserver = null
+        state.absListPreDrawListener = null
+        state.lastAbsFirstVisibleItem = null
+        state.lastAbsFirstChildTop = 0
+        state.lastAbsFirstChildHeight = 0
         state.scrollObserver = null
         state.scrollChangedListener = null
 
@@ -98,6 +114,50 @@ internal object HostChromeAutoHideBinding {
             state.scrollSource = WeakReference(recycler)
             state.scrollListener = listener
             recycler.addOnScrollListener(listener)
+            return
+        }
+
+        // AbsListView has a single OnScrollListener slot, which belongs to the host app.
+        // Observe pre-draw instead so the hook never replaces the host's listener.
+        val absList = list as? AbsListView
+        if (absList != null) {
+            val observer = root.rootView.viewTreeObserver
+            if (!observer.isAlive) return
+            state.lastAbsFirstVisibleItem = absList.firstVisiblePosition
+            state.lastAbsFirstChildTop = absList.getChildAt(0)?.top ?: 0
+            state.lastAbsFirstChildHeight = absList.getChildAt(0)?.height ?: 0
+            val sourceRef = WeakReference(absList)
+            val rootRef = WeakReference(root.rootView)
+            val listener = ViewTreeObserver.OnPreDrawListener {
+                val source = sourceRef.get() ?: return@OnPreDrawListener true
+                val currentRoot = rootRef.get() ?: return@OnPreDrawListener true
+                val currentState = synchronized(this) {
+                    states[currentRoot]?.takeIf { it.scrollSource?.get() === source }
+                } ?: return@OnPreDrawListener true
+                val firstChild = source.getChildAt(0) ?: return@OnPreDrawListener true
+                val firstItem = source.firstVisiblePosition
+                val previousItem = currentState.lastAbsFirstVisibleItem
+                val previousTop = currentState.lastAbsFirstChildTop
+                val previousHeight = currentState.lastAbsFirstChildHeight
+                currentState.lastAbsFirstVisibleItem = firstItem
+                currentState.lastAbsFirstChildTop = firstChild.top
+                currentState.lastAbsFirstChildHeight = firstChild.height
+                if (previousItem != null) {
+                    val itemDelta = firstItem - previousItem
+                    val dy = if (itemDelta == 0) {
+                        previousTop - firstChild.top
+                    } else {
+                        val rowHeight = maxOf(1, previousHeight, firstChild.height)
+                        (itemDelta.toLong() * rowHeight + previousTop - firstChild.top)
+                            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+                    }
+                    if (dy != 0) onScroll(source, dy)
+                }
+                true
+            }
+            state.absListPreDrawObserver = WeakReference(observer)
+            state.absListPreDrawListener = listener
+            observer.addOnPreDrawListener(listener)
             return
         }
 
@@ -156,11 +216,19 @@ internal object HostChromeAutoHideBinding {
         state.scrollListener?.let { listener ->
             (state.scrollSource?.get() as? RecyclerView)?.removeOnScrollListener(listener)
         }
+        state.absListPreDrawObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
+            state.absListPreDrawListener?.let(observer::removeOnPreDrawListener)
+        }
         state.scrollObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
             state.scrollChangedListener?.let(observer::removeOnScrollChangedListener)
         }
         state.scrollSource = null
         state.scrollListener = null
+        state.absListPreDrawObserver = null
+        state.absListPreDrawListener = null
+        state.lastAbsFirstVisibleItem = null
+        state.lastAbsFirstChildTop = 0
+        state.lastAbsFirstChildHeight = 0
         state.scrollObserver = null
         state.scrollChangedListener = null
         listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach {
