@@ -43,40 +43,40 @@ internal fun MainActivity.showHostVideoCardSizeDialog(anchor: View, onSaved: () 
         textColor = getColor(R.color.colorTextDark)
         gravity = Gravity.CENTER
     }
-    var selectedPercent = (hostVideoCardPercentDp.takeIf { it >= 0 } ?: 20).coerceIn(80, 100)
-    value.text = "$selectedRadius%"
+    var selectedPercent = prefs().getInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, 100).coerceIn(80, 100)
+    value.text = "$selectedPercent%"
     val slider = LumenSlider(this).apply {
-        contentDescription = getString(R.string.host_video_card_radius)
-        valueFormatter = LumenSliderValueFormatter { "${it.roundToInt().coerceIn(0, HostVideoCardStyleSpec.MAX_RADIUS_DP)} dp" }
+        contentDescription = getString(R.string.host_video_card_size)
+        valueFormatter = LumenSliderValueFormatter { "${it.roundToInt().coerceIn(80, 100)}%" }
         configurePreparedSkinSlider(
             slider = this,
-            range = LumenSliderRange(from = 0f, to = HostVideoCardStyleSpec.MAX_RADIUS_DP.toFloat(), step = 0f),
-            value = selectedRadius.toFloat(),
+            range = LumenSliderRange(from = 80f, to = 100f, step = 1f),
+            value = selectedPercent.toFloat(),
             options = LumenSliderOptions(shape = LumenSliderShape.CAPSULE, showTicks = false)
         )
         setOnValueChangeListener { _, rawValue, fromUser ->
             if (!fromUser) return@setOnValueChangeListener
-            selectedRadius = rawValue.roundToInt().coerceIn(0, HostVideoCardStyleSpec.MAX_RADIUS_DP)
-            value.text = "$selectedRadius dp"
+            selectedPercent = rawValue.roundToInt().coerceIn(80, 100)
+            value.text = "$selectedPercent%"
         }
     }
     container.addView(value, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * density).toInt() })
     container.addView(slider, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (8 * density).toInt() })
-    fun save(radius: Int) {
-        runCatching { prefs().edit { putInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, radius) } }
+    fun save(percent: Int) {
+        runCatching { prefs().edit { putInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, percent) } }
             .onSuccess {
-                hostVideoCardRadiusDp = radius
+                
                 onSaved()
                 dismissWithAnimation(dialog, container) {}
             }.onFailure {
-                Log.e("BilibiliInnocentLab", "write host video card radius failed", it)
+                Log.e("BilibiliInnocentLab", "write host video card size failed", it)
             }
     }
     container.addView(createGitHubMenuRow(
-        title = getString(R.string.host_video_card_radius_default),
+        title = getString(R.string.host_video_card_size_default),
         subtitle = "",
-        highlight = hostVideoCardRadiusDp == 100
-    ) { save(HostVideoCardStyleSpec.DEFAULT_RADIUS) },
+        highlight = selectedPercent == 100
+    ) { save(100) },
         LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * density).toInt() })
     val buttons = LinearLayout(this).apply { gravity = Gravity.END }
     listOf(R.string.dialog_cancel, R.string.dialog_confirm).forEach { label ->
@@ -89,7 +89,7 @@ internal fun MainActivity.showHostVideoCardSizeDialog(anchor: View, onSaved: () 
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                if (label == R.string.dialog_confirm) save(selectedRadius)
+                if (label == R.string.dialog_confirm) save(selectedPercent)
                 else dismissWithAnimation(dialog, container) {}
             }
         })
