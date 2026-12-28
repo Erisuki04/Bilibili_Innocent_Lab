@@ -217,6 +217,7 @@ internal object FeaturePreferences {
     /** 勾选面板写入的选择器；与同名 *_HIDDEN_RULES 手填规则取并集，互不覆盖。 */
     const val BOTTOM_BAR_HIDDEN_SELECTORS = "bottom_bar_hidden_selectors"
     const val HOST_BOTTOM_BAR_LIQUID_GLASS = "host_bottom_bar_liquid_glass"
+    const val HOST_BOTTOM_BAR_SIZE_PERCENT = "host_bottom_bar_size_percent"
     const val HOST_BOTTOM_BAR_GLASS_MATERIAL = "host_bottom_bar_glass_material"
     const val HOST_BOTTOM_BAR_GLASS_RENDERER = "host_bottom_bar_glass_renderer"
     const val HOST_BOTTOM_BAR_COMPACT = "host_bottom_bar_compact"
