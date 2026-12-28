@@ -74,6 +74,7 @@ internal object HostChromeAutoHideBinding {
         var scrollObserver: WeakReference<ViewTreeObserver>? = null
         var scrollChangedListener: ViewTreeObserver.OnScrollChangedListener? = null
         var lastScrollY: Int = 0
+        var composeScrollEnabled: Boolean = false
     }
 
     private val states = WeakHashMap<View, State>()
@@ -81,6 +82,7 @@ internal object HostChromeAutoHideBinding {
     @Synchronized
     fun attachTop(root: View, topBar: View, searchRow: View? = null) {
         val state = stateFor(root)
+        state.composeScrollEnabled = true
         val nextSearch = searchRow?.takeUnless { isDescendantOf(it, topBar) }
         state.topBar?.takeIf { it.view.get() !== topBar }?.let(::show)
         state.searchRow?.takeIf { it.view.get() !== nextSearch }?.let(::show)
@@ -252,9 +254,22 @@ internal object HostChromeAutoHideBinding {
         applyVisibility(transition.first, transition.second)
     }
 
+    /** Compose LazyListState bridge. Called only for the active khome root. */
+    fun onComposeScroll(root: View, dy: Int, atTop: Boolean) {
+        if (Looper.myLooper() != Looper.getMainLooper() || dy == 0) return
+        val transition = synchronized(this) {
+            states[root.rootView]
+                ?.takeIf { it.composeScrollEnabled }
+                ?.let { state -> state.policy.onScroll(dy, atTop)?.let { state to it } }
+        } ?: return
+        ModernHookLog.info("[BIL] chrome-auto-hide: compose transition=${transition.second} dy=$dy atTop=$atTop")
+        applyVisibility(transition.first, transition.second)
+    }
+
     @Synchronized
     fun reset(root: View) {
         val state = states[root.rootView] ?: return
+        state.composeScrollEnabled = false
         state.policy.reset()
         state.scrollListener?.let { listener ->
             (state.scrollSource?.get() as? RecyclerView)?.removeOnScrollListener(listener)
