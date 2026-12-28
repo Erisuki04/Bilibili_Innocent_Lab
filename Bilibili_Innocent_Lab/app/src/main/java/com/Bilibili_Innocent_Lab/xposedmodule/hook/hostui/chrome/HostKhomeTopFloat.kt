@@ -77,6 +77,16 @@ internal class HostKhomeTopFloat {
     /** A host layout pass may have attached pages or replaced their lists. */
     fun markDirty() { dirty = true }
 
+    /** Return only the primary vertical feed from the currently selected khome page. */
+    fun activeList(frame: Frame): View? {
+        val content = frame.content ?: return null
+        val pager = findPager(content) ?: return null
+        val strip = pager.getChildAt(0) as? ViewGroup ?: return null
+        val index = HostRecyclerAccess.currentItemOf(pager)
+        val page = strip.getChildAt(index) ?: return null
+        return primaryList(page)
+    }
+
     /** Returns true when host layout was changed and the frame about to be drawn is stale. */
     fun sync(frame: Frame?, enabled: Boolean, scrimColor: Int?): Boolean {
         val content = frame?.content
