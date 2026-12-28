@@ -42,6 +42,7 @@ internal object HostChromeAutoHideBinding {
     }
 
     private val states = WeakHashMap<View, State>()
+    private val scrollListeners = WeakHashMap<View, RecyclerView.OnScrollListener>()
 
     @Synchronized
     fun attachTop(root: View, topBar: View, searchRow: View? = null) {
@@ -52,6 +53,24 @@ internal object HostChromeAutoHideBinding {
         state.searchRow = searchRow
             ?.takeUnless { isDescendantOf(it, topBar) }
             ?.let { target(it, direction = -1f) }
+    }
+
+    /**
+     * Register one concrete RecyclerView listener per live list. RecyclerView's listener API
+     * is an abstract class, not a Java proxy interface; keep the real listener instance so
+     * RecyclerView can dispatch without reflection or per-scroll allocations.
+     */
+    @Synchronized
+    fun attachScrollSource(list: View?) {
+        val recycler = list as? RecyclerView ?: return
+        if (scrollListeners.containsKey(recycler)) return
+        val listener = object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                onScroll(recyclerView, dy)
+            }
+        }
+        scrollListeners[recycler] = listener
+        recycler.addOnScrollListener(listener)
     }
 
     @Synchronized
