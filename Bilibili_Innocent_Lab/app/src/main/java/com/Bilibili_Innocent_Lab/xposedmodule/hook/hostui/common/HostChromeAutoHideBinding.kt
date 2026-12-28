@@ -128,13 +128,7 @@ internal object HostChromeAutoHideBinding {
     }
 
     private fun isSupportedVerticalScrollView(view: View): Boolean {
-        if (view is ScrollView) return true
-        var type: Class<*>? = view.javaClass
-        while (type != null) {
-            if (type.name == "androidx.core.widget.NestedScrollView") return true
-            type = type.superclass
-        }
-        return false
+        return view is ScrollView || HostRecyclerAccess.isNestedScrollView(view)
     }
 
     @Synchronized
