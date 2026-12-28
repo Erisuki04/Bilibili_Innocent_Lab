@@ -253,7 +253,7 @@
     <string name="host_video_card_radius_default">默认</string>
     <string name="host_video_card_radius_tip">可设置 0–40 dp，0 表示直角。需开启视频卡片悬浮美化。重启哔哩哔哩后生效。</string>
     <string name="host_video_cards_tip">开启后，视频封面使用较大的圆角，卡片带有浅色阴影，双列间距和两侧留白也会增大。卡片配色随个性装扮调整。重启哔哩哔哩后生效。</string>
-    <string name="host_bottom_bar_liquid_glass">底栏悬浮胶囊</string>
+    <string name="host_bottom_bar_size">底栏尺寸</string>\n    <string name="host_bottom_bar_size_current">底栏尺寸：%1$d%%</string>\n    <string name="host_bottom_bar_size_tip">调整底栏整体高度、宽度与布局尺寸，范围 80%～120%。默认 100%。重启哔哩哔哩后生效。</string>\n    <string name="host_bottom_bar_liquid_glass">底栏悬浮胶囊</string>
     <string name="host_bottom_bar_liquid_glass_tip">开启后，哔哩哔哩底栏显示为悬浮玻璃胶囊，透出下方内容。支持小底栏，保留个性装扮配色、角色图标和动画。渲染开销略有增加。重启哔哩哔哩后生效。</string>
     <string name="host_mine_garb_dim">装扮背景压暗</string>
     <string name="host_mine_garb_dim_tip">开启后，压暗「我的」页的个性装扮背景，提高文字对比度。关闭后保留原有亮度和圆角。需开启底栏悬浮胶囊。重启哔哩哔哩后生效。</string>
