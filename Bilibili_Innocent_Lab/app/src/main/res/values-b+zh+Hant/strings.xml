@@ -2057,5 +2057,5 @@
     <string name="host_video_card_size">影片卡片尺寸</string>
     <string name="host_video_card_size_tip">調整影片卡片顯示寬度。預設：100%%。</string>
     <string name="host_video_card_size_current">目前卡片尺寸：%1$d%%</string>
-    <string name="host_video_card_size_default">恢復預設（100%）</string>
+    <string name="host_video_card_size_default">恢復預設（100%%）</string>
 </resources>
