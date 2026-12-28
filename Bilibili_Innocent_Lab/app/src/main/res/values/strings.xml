@@ -230,6 +230,10 @@
     <string name="host_video_card_radius_default">Default</string>
     <string name="host_video_card_radius_tip">Set a corner radius of 0–40 dp. Use 0 for square corners. Requires floating video cards. Restart Bilibili to apply.</string>
     <string name="host_video_cards_tip">Adds larger corners to video covers, light shadows to cards, and more space between columns and at the sides of the screen. Card colors follow your theme. Restart Bilibili to apply.</string>
+    <string name="host_bottom_bar_size">Bottom bar size</string>
+    <string name="host_bottom_bar_size_current">Bottom bar size: %1$d%%</string>
+    <string name="host_bottom_bar_size_tip">Adjusts the bottom bar layout size from 80% to 120%. Default is 100%. Restart Bilibili to apply.</string>
+    <string name="host_bottom_bar_size_reset">Restore default (100%)</string>
     <string name="host_bottom_bar_liquid_glass">Floating bottom bar</string>
     <string name="host_bottom_bar_liquid_glass_tip">Shows the bottom bar as a floating glass capsule with the content beneath it visible. Supports the compact bar and keeps theme colors, character icons and animations. Rendering costs increase slightly. Restart Bilibili to apply.</string>
     <string name="host_mine_garb_dim">Dim profile theme artwork</string>
