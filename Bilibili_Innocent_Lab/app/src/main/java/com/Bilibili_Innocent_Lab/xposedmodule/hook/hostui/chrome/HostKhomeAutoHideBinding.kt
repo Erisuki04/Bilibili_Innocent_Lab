@@ -19,7 +19,7 @@ import java.util.WeakHashMap
 internal object HostKhomeAutoHideBinding {
     private class Lease(owner: View) : View.OnAttachStateChangeListener {
         private val owner = WeakReference(owner)
-        private val root = WeakReference(owner.rootView as? ViewGroup)
+        private var root = WeakReference(owner.rootView as? ViewGroup)
         private var observer: WeakReference<ViewTreeObserver>? = null
         private var active = true
         private var topBar: WeakReference<View>? = null
@@ -41,7 +41,8 @@ internal object HostKhomeAutoHideBinding {
 
         private fun observe() {
             val view = owner.get() ?: return
-            val decor = root.get() ?: return
+            val decor = view.rootView as? ViewGroup ?: return
+            root = WeakReference(decor)
             if (!view.isAttachedToWindow || !decor.isAttachedToWindow) return
             val current = decor.viewTreeObserver
             if (!current.isAlive || observer?.get() === current) return
@@ -52,7 +53,8 @@ internal object HostKhomeAutoHideBinding {
 
         private fun sync() {
             val view = owner.get() ?: return
-            val decor = root.get() ?: return
+            val decor = view.rootView as? ViewGroup ?: return
+            root = WeakReference(decor)
             if (!view.isAttachedToWindow || !decor.isAttachedToWindow) return
             observe()
 
@@ -100,12 +102,17 @@ internal object HostKhomeAutoHideBinding {
         private fun stopObserving() {
             observer?.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDraw)
             observer = null
-            listening = false
         }
 
         fun close() {
+            val key = owner.get()
+            synchronized(this@HostKhomeAutoHideBinding) {
+                if (!active) return
+                active = false
+                if (key != null && leases[key] === this) leases.remove(key)
+            }
             stopObserving()
-            owner.get()?.removeOnAttachStateChangeListener(this)
+            key?.removeOnAttachStateChangeListener(this)
             root.get()?.let(HostChromeAutoHideBinding::reset)
         }
 
