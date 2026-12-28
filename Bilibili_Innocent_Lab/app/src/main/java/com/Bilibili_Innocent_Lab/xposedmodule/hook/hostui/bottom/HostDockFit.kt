@@ -73,13 +73,13 @@ internal object HostDockFitPolicy {
         val side = max(startSideRaw, endSideRaw) + HostDockWindow.SIDE_GAP_DP
         val preferred = max(config.horizontalMarginDp(parentWidthDp, count), side)
         val floor = max(MIN_MARGIN_DP, side).coerceAtMost(preferred)
-        val itemWidthDp = if (config.iconOnly) ICON_ITEM_DP else LABELED_ITEM_DP * (1f + (textScale - 1f) * FONT_WIDTH_GROWTH_FACTOR)
+        val itemWidthDp = (if (config.iconOnly) ICON_ITEM_DP else LABELED_ITEM_DP * (1f + (textScale - 1f) * FONT_WIDTH_GROWTH_FACTOR)) * config.sizeScale
         val needed = count * itemWidthDp + HostNavigationMotion.INSET_DP * 2f
         // 先压边距，压到安全下限仍放不下才整体缩小内容。
         val fitted = if (parentWidthDp - preferred * 2f >= needed) preferred
             else ((parentWidthDp - needed) / 2f).coerceIn(floor, preferred)
         // 超宽窗口按槽位上限收窄并居中；手机宽度不受影响，少标签时也保持原有铺满。
-        val maxSlotWidthDp = maxItemDp(config) * (1f + (textScale - 1f) * (FONT_WIDTH_GROWTH_FACTOR * 0.5f))
+        val maxSlotWidthDp = maxItemDp(config) * config.sizeScale * (1f + (textScale - 1f) * (FONT_WIDTH_GROWTH_FACTOR * 0.5f))
         val margin = if (parentWidthDp < HostDockWindow.WIDE_WINDOW_DP) fitted
             else max(fitted, (parentWidthDp - (count * maxSlotWidthDp + HostNavigationMotion.INSET_DP * 2f)) / 2f)
         val room = parentWidthDp - margin * 2f
