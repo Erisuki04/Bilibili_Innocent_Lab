@@ -330,6 +330,22 @@ internal fun MainActivity.hostVideoCardAppearanceRows(
             setOnClickListener { if (hostVideoCards) showHostVideoCardRadiusDialog(this) { refresh() } }
             cardOptions.add(this)
         }
+        textView(key = "HostAppearancePresenter:cardSize", lparams = params(widthMatchParent = true) { topMargin = 4.dp }) {
+            bindSettingDestination(this, FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT)
+            fun refresh() {
+                val percent = prefs().getInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, 100).coerceIn(80, 100)
+                text = getString(R.string.host_video_card_size_current, percent)
+            }
+            refresh()
+            textColor = colorResource(R.color.colorTextGray)
+            textSize = 15f
+            setPadding(0, 12.dp, 0, 12.dp)
+            background = selfRippleBackground(10f)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { if (hostVideoCards) showHostVideoCardSizeDialog(this) { refresh() } }
+            cardOptions.add(this)
+        }
         textView(key = "HostAppearancePresenter:408", lparams = params(widthMatchParent = true) { topMargin = 4.dp }) {
             bindSettingDestination(this, FeaturePreferences.HOST_HOME_CARD_HORIZONTAL_DP)
             bindSettingDestination(this, FeaturePreferences.HOST_HOME_CARD_VERTICAL_DP)
