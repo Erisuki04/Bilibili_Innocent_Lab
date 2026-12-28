@@ -96,6 +96,7 @@ internal object HostTopBarFxController {
         if (root in attachedRoots) return true
         val hierarchy = locateTopBarHierarchy(root, fragment, searchFieldName) ?: return false
         val topBarDock = hierarchy.topBarDock
+        HostChromeAutoHideBinding.attachTop(root, topBarDock, hierarchy.searchRow)
         if (!topBarDock.isAttachedToWindow || topBarDock.width <= 0 || topBarDock.height <= 0) return false
         if (!config.liquidGlass) {
             if (config.touchGlow) HostTouchGlowBinding.attach(topBarDock)
@@ -278,6 +279,7 @@ internal object HostTopBarFxController {
                 val targetDensity = liveDensity()
                 val targetPadding = liveTopPadding(targetDensity)
                 val list = pageActions.visibleList()
+                HostChromeAutoHideBinding.attachScrollSource(list)
                 if (fallbackListRef?.get() !== list) {
                     fallbackListRef = list?.let(::WeakReference)
                     fallbackAnchorGuard.clear()
