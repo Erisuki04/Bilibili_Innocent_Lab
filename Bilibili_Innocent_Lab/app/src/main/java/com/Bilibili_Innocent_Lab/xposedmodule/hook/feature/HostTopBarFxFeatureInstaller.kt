@@ -20,11 +20,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class HostTopBarFxFeatureInstaller(
     private val liquidGlass: Boolean,
     private val touchGlow: Boolean,
-    private val autoHide: Boolean = false,
     private val points: VersionAdapter.HomeTopBarPoints?,
     private val appearance: HostChromeAppearance = HostChromeAppearance(),
     private val backgroundPreset: HostBackgroundPreset = HostBackgroundPreset.OFF,
-    chromePoints: Map<String, HookPoint> = emptyMap()
+    chromePoints: Map<String, HookPoint> = emptyMap(),
+    private val autoHide: Boolean = false
 ) : FeatureInstaller {
     override val id: String = ID
     private val firstHit = AtomicBoolean(false)

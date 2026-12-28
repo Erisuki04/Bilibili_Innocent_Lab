@@ -20,7 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class HostBottomBarFxFeatureInstaller(
     private val liquidGlass: Boolean,
     private val touchGlow: Boolean,
-    private val autoHide: Boolean = false,
     private val points: VersionAdapter.BottomBarPoints?,
     private val compact: Boolean = false,
     private val iconOnly: Boolean = false,
@@ -29,7 +28,8 @@ internal class HostBottomBarFxFeatureInstaller(
     semanticsPoint: HomeChromeSemanticsPoint? = null,
     private val mineGarbDim: Boolean = true,
     private val badgeAccent: Boolean = false,
-    private val sizePercent: Int = 100
+    private val sizePercent: Int = 100,
+    private val autoHide: Boolean = false
 ) : FeatureInstaller {
     override val id: String = ID
     private val firstHit = AtomicBoolean(false)
