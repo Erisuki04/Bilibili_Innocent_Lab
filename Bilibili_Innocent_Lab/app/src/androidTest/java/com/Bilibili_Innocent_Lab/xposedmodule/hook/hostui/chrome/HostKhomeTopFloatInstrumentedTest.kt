@@ -19,6 +19,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.viewpager2.widget.ViewPager2
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostChromeAutoHideBinding
 import com.Bilibili_Innocent_Lab.xposedmodule.ui.activity.NativePaintFixtureActivity
 import com.google.android.material.appbar.AppBarLayout
 import org.junit.Assert.assertEquals
