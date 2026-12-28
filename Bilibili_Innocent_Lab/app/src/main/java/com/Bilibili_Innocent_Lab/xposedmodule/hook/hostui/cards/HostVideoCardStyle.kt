@@ -346,11 +346,14 @@ internal class HostVideoCardStyle(
                 finalRight = (finalRight + inset).coerceAtLeast(0)
             }
         }
-        params.setMargins(
-            finalLeft,
-            if (custom) homeSpacing.verticalMargin(span, true, rowDecorations.top, density) ?: top else top,
-            finalRight,
-            if (custom) homeSpacing.verticalMargin(span, false, rowDecorations.bottom, density) ?: bottom else bottom)
+        val finalTop = if (custom) homeSpacing.verticalMargin(span, true, rowDecorations.top, density) ?: top else top
+        val finalBottom = if (custom) homeSpacing.verticalMargin(span, false, rowDecorations.bottom, density) ?: bottom else bottom
+        // RecyclerView 可能在一次布局周期内多次请求预测量；边距未变化时不重复写 LayoutParams。
+        if (params.leftMargin != finalLeft || params.topMargin != finalTop ||
+            params.rightMargin != finalRight || params.bottomMargin != finalBottom
+        ) {
+            params.setMargins(finalLeft, finalTop, finalRight, finalBottom)
+        }
         if (custom && span in 0..3) onApplied()
     }
 
