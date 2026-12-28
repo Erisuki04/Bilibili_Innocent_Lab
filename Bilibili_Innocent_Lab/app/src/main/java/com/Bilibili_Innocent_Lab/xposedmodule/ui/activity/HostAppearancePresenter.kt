@@ -60,6 +60,18 @@ internal fun MainActivity.hostBottomBarAppearanceRows(
             textSize = 12f
         }
         refreshGlassSettings = hostGlassConfigurationRows(this, bottom = true)
+        textView(key = "HostAppearancePresenter:bottomBarSize", lparams = params(widthMatchParent = true) { topMargin = 8.dp }) {
+            bindSettingDestination(this, FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT)
+            fun refreshSize() { text = getString(R.string.host_bottom_bar_size_current, hostBottomBarSizePercent) }
+            refreshSize()
+            textColor = colorResource(R.color.colorTextGray)
+            textSize = 15f
+            setPadding(0, 12.dp, 0, 12.dp)
+            background = selfRippleBackground(10f)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showHostBottomBarSizeDialog(this) { refreshSize() } }
+        }
         // 步骤：胶囊底栏选项与触摸光效；紧随玻璃设置行，保持原构建顺序
         deferStep {
             materialSwitch(key = "HostAppearancePresenter:82",
