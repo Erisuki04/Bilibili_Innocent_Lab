@@ -6,6 +6,19 @@ package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.cards
 internal object HostVideoCardStyleSpec {
     const val DEFAULT_RADIUS = -1
     const val MAX_RADIUS_DP = 40
+    const val DEFAULT_SIZE_PERCENT = 100
+    const val MIN_SIZE_PERCENT = 80
+
+    fun normalizeSizePercent(value: Int): Int =
+        value.coerceIn(MIN_SIZE_PERCENT, DEFAULT_SIZE_PERCENT)
+
+    /** 每侧缩进量；未知宽度或默认尺寸均不改变宿主布局。 */
+    fun horizontalInset(widthPx: Int, sizePercent: Int): Int {
+        val normalized = normalizeSizePercent(sizePercent)
+        if (widthPx <= 0 || normalized == DEFAULT_SIZE_PERCENT) return 0
+        return ((widthPx.toLong() * (DEFAULT_SIZE_PERCENT - normalized)) /
+            (DEFAULT_SIZE_PERCENT * 2L)).toInt().coerceAtLeast(0)
+    }
 
     fun normalizeRadius(value: Int): Int = if (value in 0..MAX_RADIUS_DP) value else DEFAULT_RADIUS
 
