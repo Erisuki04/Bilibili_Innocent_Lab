@@ -49,6 +49,7 @@ internal object HostBottomBarFxController {
     private fun attachInternal(tabHost: ViewGroup, config: HostBottomBarFxConfig): Boolean {
         if (tabHost in attachedHosts) return true
         if (!tabHost.isAttachedToWindow || tabHost.width <= 0 || tabHost.height <= 0) return false
+        HostChromeAutoHideBinding.attachBottom(tabHost)
 
         val context = tabHost.context
         val density = tabHost.resources.displayMetrics.density
