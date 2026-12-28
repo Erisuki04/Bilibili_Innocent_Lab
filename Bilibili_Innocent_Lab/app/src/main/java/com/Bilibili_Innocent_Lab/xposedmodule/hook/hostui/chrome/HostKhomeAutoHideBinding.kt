@@ -169,8 +169,8 @@ internal object HostKhomeAutoHideBinding {
 
     /** Forward Compose LazyListState deltas to the currently attached khome chrome root. */
     @Synchronized
-    fun onComposeScroll(dy: Int, atTop: Boolean) {
-        activeRoot.get()?.let { HostChromeAutoHideBinding.onComposeScroll(it, dy, atTop) }
+    fun onComposeScroll(delta: Float, atTop: Boolean) {
+        activeRoot.get()?.let { HostChromeAutoHideBinding.onComposeScroll(it, delta, atTop) }
     }
 
     @Synchronized
