@@ -78,7 +78,7 @@ internal class HostTopBarFxFeatureInstaller(
         }.onSuccess { count++ }.onFailure(::failed)
         count += HostHomeLifecycleHooks.install(environment, ID) { root, fragment -> attach(root, fragment) }
         val compose = HostComposeChromeHooks.install(environment, "top", chromePoints, liquidGlass, touchGlow,
-            appearance, null, ::observed, { applied("compose-row") }, ::failed)
+            appearance, null, ::observed, { applied("compose-row") }, ::failed, autoHide = autoHide)
         if (compose) count++
         if (count == 0) {
             environment.reportStatus(CHANNEL_STATUS, "missing:missing-view-created-point")
