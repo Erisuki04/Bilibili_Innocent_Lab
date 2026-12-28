@@ -28,6 +28,7 @@ internal object HostRecyclerAccess {
     private const val FLAG_SCROLLING_BEHAVIOR = 1 shl 6
     private const val FLAG_VIEW_PAGER_ANY = 1 shl 7
     private const val FLAG_VIEW_PAGER2_ANY = 1 shl 8
+    private const val FLAG_NESTED_SCROLL_VIEW = 1 shl 9
 
     internal class RecyclerMethods(
         val getLayoutManager: Method?,
@@ -101,6 +102,9 @@ internal object HostRecyclerAccess {
             if (simple == "ViewPager") mask = mask or FLAG_VIEW_PAGER
             if (simple == "ViewPager2") mask = mask or FLAG_VIEW_PAGER2
             if (simple == "AppBarLayout") mask = mask or FLAG_APP_BAR
+            if (fullName == "androidx.core.widget.NestedScrollView" || simple == "NestedScrollView") {
+                mask = mask or FLAG_NESTED_SCROLL_VIEW
+            }
             if (simple == "CoordinatorLayout") mask = mask or FLAG_COORDINATOR
             if (simple == "ScrollingViewBehavior") mask = mask or FLAG_SCROLLING_BEHAVIOR
             if (simple.contains("ViewPager")) mask = mask or FLAG_VIEW_PAGER_ANY
@@ -113,6 +117,8 @@ internal object HostRecyclerAccess {
     fun isRecyclerView(view: View): Boolean = (typeMask(view.javaClass) and FLAG_RECYCLER_VIEW) != 0
 
     fun isSwipeRefresh(view: View): Boolean = (typeMask(view.javaClass) and FLAG_SWIPE_REFRESH) != 0
+
+    fun isNestedScrollView(view: View): Boolean = (typeMask(view.javaClass) and FLAG_NESTED_SCROLL_VIEW) != 0
 
     fun isViewPager(view: View): Boolean = (typeMask(view.javaClass) and FLAG_VIEW_PAGER) != 0
 
