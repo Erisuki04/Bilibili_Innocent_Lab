@@ -69,7 +69,7 @@ internal object HostKhomeAutoHideBinding {
             if (topBar?.get() !== frame.appBar || searchRow?.get() !== frame.header) {
                 HostChromeAutoHideBinding.attachTop(decor, frame.appBar, frame.header)
                 topBar = WeakReference(frame.appBar)
-                searchRow = frame.header?.let(::WeakReference)
+                searchRow = frame.header?.let { WeakReference(it) }
             }
             HostChromeAutoHideBinding.attachScrollSource(decor, HostKhomeTopFloat.activeList(frame))
 
