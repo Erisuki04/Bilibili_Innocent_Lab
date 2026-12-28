@@ -2060,4 +2060,9 @@
     <string name="host_video_card_size_tip">Adjust the displayed width of video cards. Default: 100%%.</string>
     <string name="host_video_card_size_current">Card size: %1$d%%</string>
     <string name="host_video_card_size_default">Default (100%%)</string>
+    <string name="host_detail_appearance">Video detail appearance</string>
+    <string name="host_detail_text_size">Detail text size</string>
+    <string name="host_detail_text_size_tip">Adjust native text size in video detail content. Default: 100%%.</string>
+    <string name="host_detail_spacing">Detail content spacing</string>
+    <string name="host_detail_spacing_tip">Adjust vertical spacing in video detail content. Default: 100%%.</string>
 </resources>

@@ -87,7 +87,7 @@ internal object HostUiCatalogSpecs {
         intSpec(
             "host.detail.text_size_percent",
             FeaturePreferences.HOST_DETAIL_TEXT_SIZE_PERCENT,
-            R.string.host_video_card_size,
+            R.string.host_detail_text_size,
             default = 100,
             range = 85..125,
             introducedCatalogVersion = 105
@@ -95,7 +95,7 @@ internal object HostUiCatalogSpecs {
         intSpec(
             "host.detail.spacing_percent",
             FeaturePreferences.HOST_DETAIL_SPACING_PERCENT,
-            R.string.host_video_card_size,
+            R.string.host_detail_spacing,
             default = 100,
             range = 75..110,
             introducedCatalogVersion = 105

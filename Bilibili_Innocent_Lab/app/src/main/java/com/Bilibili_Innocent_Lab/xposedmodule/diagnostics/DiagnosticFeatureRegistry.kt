@@ -43,6 +43,7 @@ internal object DiagnosticFeatureRegistry {
         DiagnosticFeatureDescriptor("host_video_cards", DiagnosticFeatureCategory.GENERAL, runtimeEvidenceExpected = true, labelRes = R.string.host_video_cards),
         DiagnosticFeatureDescriptor("host_window_blur", DiagnosticFeatureCategory.GENERAL, runtimeEvidenceExpected = true, labelRes = R.string.host_window_blur),
         DiagnosticFeatureDescriptor("host_background", DiagnosticFeatureCategory.GENERAL, runtimeEvidenceExpected = true, labelRes = R.string.host_background_title),
+        DiagnosticFeatureDescriptor("host_detail_appearance", DiagnosticFeatureCategory.PLAYER_AND_DETAIL, labelRes = R.string.host_detail_appearance),
         DiagnosticFeatureDescriptor("search_home_recommend_hidden", DiagnosticFeatureCategory.HOME_AND_DYNAMIC, runtimeEvidenceExpected = true, labelRes = R.string.hide_search_home_recommend),
         DiagnosticFeatureDescriptor("paused_ad", DiagnosticFeatureCategory.ADVERTISING, labelRes = R.string.paused_page_ad_enable),
         DiagnosticFeatureDescriptor("game_mentioned_promotion", DiagnosticFeatureCategory.ADVERTISING, labelRes = R.string.gamecard_ad_enable),

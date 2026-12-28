@@ -2060,4 +2060,9 @@
     <string name="host_video_card_size_tip">调整视频卡片显示宽度。默认：100%%。</string>
     <string name="host_video_card_size_current">当前卡片尺寸：%1$d%%</string>
     <string name="host_video_card_size_default">恢复默认（100%%）</string>
+    <string name="host_detail_appearance">视频详情页外观</string>
+    <string name="host_detail_text_size">详情页字体大小</string>
+    <string name="host_detail_text_size_tip">调整视频详情页原生文字大小。默认：100%%。</string>
+    <string name="host_detail_spacing">详情页内容间距</string>
+    <string name="host_detail_spacing_tip">调整视频详情页内容的垂直间距。默认：100%%。</string>
 </resources>
