@@ -13,13 +13,33 @@ import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
 /**
+ * Estimate AbsListView movement from its first visible row and child offset.
+ * Row-height estimation is used only when crossing item boundaries; the policy needs
+ * a stable direction and approximate pixel distance for its small hysteresis threshold.
+ */
+internal fun estimateAbsListScrollDelta(
+    previousItem: Int,
+    previousTop: Int,
+    previousHeight: Int,
+    currentItem: Int,
+    currentTop: Int,
+    currentHeight: Int
+): Int {
+    val itemDelta = currentItem - previousItem
+    if (itemDelta == 0) return previousTop - currentTop
+    val rowHeight = maxOf(1, previousHeight, currentHeight)
+    return (itemDelta.toLong() * rowHeight + previousTop - currentTop)
+        .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+}
+
+/**
  * Binds the scroll policy to the actual legacy home chrome views.
  *
  * The registry is keyed by the activity decor root so top and bottom bars, which are
  * discovered by separate installers, share one hysteresis state. Both keys and targets
  * are weakly held: a destroyed home page must not be retained by the hook process.
  *
- * Call [onScroll] from the host RecyclerView's post-scroll callback on the main thread.
+ * Scroll sources are observed without replacing listeners owned by the host app.
  */
 internal object HostChromeAutoHideBinding {
     private const val ANIMATION_DURATION_MS = 180L
@@ -143,14 +163,14 @@ internal object HostChromeAutoHideBinding {
                 currentState.lastAbsFirstChildTop = firstChild.top
                 currentState.lastAbsFirstChildHeight = firstChild.height
                 if (previousItem != null) {
-                    val itemDelta = firstItem - previousItem
-                    val dy = if (itemDelta == 0) {
-                        previousTop - firstChild.top
-                    } else {
-                        val rowHeight = maxOf(1, previousHeight, firstChild.height)
-                        (itemDelta.toLong() * rowHeight + previousTop - firstChild.top)
-                            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
-                    }
+                    val dy = estimateAbsListScrollDelta(
+                        previousItem = previousItem,
+                        previousTop = previousTop,
+                        previousHeight = previousHeight,
+                        currentItem = firstItem,
+                        currentTop = firstChild.top,
+                        currentHeight = firstChild.height
+                    )
                     if (dy != 0) onScroll(source, dy)
                 }
                 true
