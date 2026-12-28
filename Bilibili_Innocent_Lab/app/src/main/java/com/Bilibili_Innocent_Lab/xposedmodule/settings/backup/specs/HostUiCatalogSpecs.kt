@@ -211,6 +211,13 @@ internal object HostUiCatalogSpecs {
             introducedCatalogVersion = 39
         ),
         boolSpec(
+            "host.chrome.auto_hide.enabled",
+            FeaturePreferences.HOST_CHROME_AUTO_HIDE,
+            R.string.host_chrome_auto_hide,
+            default = false,
+            introducedCatalogVersion = 103
+        ),
+        boolSpec(
             "host.top_bar.liquid_glass.enabled",
             FeaturePreferences.HOST_TOP_BAR_LIQUID_GLASS,
             R.string.host_top_bar_liquid_glass,

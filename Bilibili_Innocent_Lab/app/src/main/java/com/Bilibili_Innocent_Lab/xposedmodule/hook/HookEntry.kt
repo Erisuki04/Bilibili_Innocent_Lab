@@ -1463,6 +1463,7 @@ class HookEntry : XposedModule() {
                         FeaturePreferences.HOST_TOP_BAR_TOUCH_GLOW,
                         false
                     ),
+                    autoHide = prefs.getBoolean(FeaturePreferences.HOST_CHROME_AUTO_HIDE, false),
                     points = hostAdaptResult?.homeTopBar,
                     backgroundPreset = com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.background.HostBackgroundPreset.read(
                         prefs.getString(FeaturePreferences.HOST_BACKGROUND_PRESET, "off")),
@@ -1486,6 +1487,7 @@ class HookEntry : XposedModule() {
                         FeaturePreferences.HOST_BOTTOM_BAR_TOUCH_GLOW,
                         false
                     ),
+                    autoHide = prefs.getBoolean(FeaturePreferences.HOST_CHROME_AUTO_HIDE, false),
                     points = hostAdaptResult?.bottomBar,
                     compact = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_COMPACT, false),
                     sizePercent = prefs.getInt(FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT, 100),
@@ -1504,7 +1506,7 @@ class HookEntry : XposedModule() {
 
             val homeChromeEnabled = listOf(FeaturePreferences.HOST_TOP_BAR_LIQUID_GLASS,
                 FeaturePreferences.HOST_TOP_BAR_TOUCH_GLOW, FeaturePreferences.HOST_BOTTOM_BAR_LIQUID_GLASS,
-                FeaturePreferences.HOST_BOTTOM_BAR_TOUCH_GLOW).any { prefs.getBoolean(it, false) }
+                FeaturePreferences.HOST_BOTTOM_BAR_TOUCH_GLOW, FeaturePreferences.HOST_CHROME_AUTO_HIDE).any { prefs.getBoolean(it, false) }
             val topBarFxInstaller = createTopBarFx()
             val bottomBarFxInstaller = createBottomBarFx()
             val homeTopTabCentering = com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.top.HomeTopTabCenteringHooks(

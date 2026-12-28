@@ -278,7 +278,7 @@ internal object HostTopBarFxController {
             }
             refreshTheme(current)
             val visibleList = pageActions.visibleList()
-            HostChromeAutoHideBinding.attachScrollSource(visibleList)
+            if (config.autoHide) HostChromeAutoHideBinding.attachScrollSource(visibleList)
             if (fusion == null && topBarDock.isShown) {
                 val targetDensity = liveDensity()
                 val targetPadding = liveTopPadding(targetDensity)

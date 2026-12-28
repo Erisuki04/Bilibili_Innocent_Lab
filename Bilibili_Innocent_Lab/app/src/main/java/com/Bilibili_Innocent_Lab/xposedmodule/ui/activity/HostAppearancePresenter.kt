@@ -235,6 +235,30 @@ internal fun MainActivity.hostTopBarAppearanceRows(
             textColor = colorResource(R.color.colorTextDark)
             textSize = 12f
         }
+        materialSwitch(key = "HostAppearancePresenter:autoHide",
+            lparams = params(widthMatchParent = true) {
+                topMargin = 12.dp
+                bottomMargin = 5.dp
+            }
+        ) {
+            bindFavoriteSwitch(this, FeaturePreferences.HOST_CHROME_AUTO_HIDE, directToggle = true)
+            bindSettingDestination(this, FeaturePreferences.HOST_CHROME_AUTO_HIDE)
+            text = stringResource(R.string.host_chrome_auto_hide)
+            isAllCaps = false
+            textColor = colorResource(R.color.colorTextGray)
+            textSize = 15f
+            isChecked = prefs().getBoolean(FeaturePreferences.HOST_CHROME_AUTO_HIDE, false)
+            setOnCheckedChangeListener { button, checked ->
+                applyModeledToggle(FeaturePreferences.HOST_CHROME_AUTO_HIDE, checked, button)
+            }
+        }
+        textView(key = "HostAppearancePresenter:autoHideTip", lparams = params(widthMatchParent = true)) {
+            alpha = 0.6f
+            setLineSpacing(6f, 1f)
+            text = stringResource(R.string.host_chrome_auto_hide_tip)
+            textColor = colorResource(R.color.colorTextDark)
+            textSize = 12f
+        }
         refreshGlassSettings = hostGlassConfigurationRows(this, bottom = false)
         materialSwitch(key = "HostAppearancePresenter:295",
             lparams = params(widthMatchParent = true) {

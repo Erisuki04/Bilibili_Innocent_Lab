@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class HostBottomBarFxFeatureInstaller(
     private val liquidGlass: Boolean,
     private val touchGlow: Boolean,
+    private val autoHide: Boolean = false,
     private val points: VersionAdapter.BottomBarPoints?,
     private val compact: Boolean = false,
     private val iconOnly: Boolean = false,
@@ -50,7 +51,7 @@ internal class HostBottomBarFxFeatureInstaller(
 
     override fun install(environment: HookEnvironment): FeatureInstallResult {
         if (environment.processName != TARGET_PACKAGE) return FeatureInstallResult.Skipped("non-main-process")
-        if (!liquidGlass && !touchGlow) return FeatureInstallResult.Skipped("disabled")
+        if (!liquidGlass && !touchGlow && !autoHide) return FeatureInstallResult.Skipped("disabled")
         fun observed() { if (firstObserved.compareAndSet(false, true)) environment.reportRuntimeEvidence(ID, FeatureRuntimeStage.OBSERVED) }
         fun applied() {
             if (firstHit.compareAndSet(false, true)) {
@@ -66,7 +67,8 @@ internal class HostBottomBarFxFeatureInstaller(
             }
         }
         val config = HostBottomBarFxConfig(liquidGlass, touchGlow, liquidGlass && compact, liquidGlass && iconOnly, appearance,
-            mineGarbDim = mineGarbDim, badgeAccent = liquidGlass && badgeAccent, sizePercent = sizePercent)
+            mineGarbDim = mineGarbDim, badgeAccent = liquidGlass && badgeAccent, sizePercent = sizePercent,
+            autoHide = autoHide)
         fun attach(host: ViewGroup) {
             observed()
             HostBottomBarFxController.attach(host, config, onApplied = ::applied, onMissing = {

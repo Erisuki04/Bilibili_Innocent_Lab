@@ -16,7 +16,8 @@ internal data class HostBottomBarFxConfig(
     val mineGarbDim: Boolean = true,
     /** 数量角标改用强调色；只在浮动底栏（会清掉宿主背景）下有意义，默认关闭。 */
     val badgeAccent: Boolean = false,
-    val sizePercent: Int = 100
+    val sizePercent: Int = 100,
+    val autoHide: Boolean = false
 ) {
     val sizeScale: Float get() = sizePercent.coerceIn(80, 120) / 100f
 

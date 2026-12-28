@@ -252,6 +252,8 @@ internal object FeaturePreferences {
     const val HOST_TOP_BAR_GLASS_MATERIAL = "host_top_bar_glass_material"
     const val HOST_TOP_BAR_GLASS_RENDERER = "host_top_bar_glass_renderer"
     const val HOST_TOP_BAR_TOUCH_GLOW = "host_top_bar_touch_glow"
+    /** 默认关闭：滚动时自动隐藏首页顶栏与底栏。 */
+    const val HOST_CHROME_AUTO_HIDE = "host_chrome_auto_hide"
     const val HOME_TAB_HIDDEN_SELECTORS = "home_tab_hidden_selectors"
     const val HOME_COMPONENT_HIDDEN_SELECTORS = "home_component_hidden_selectors"
     const val PLAYER_DEFAULT_QUALITY_QN = "player_default_quality_qn"

@@ -267,6 +267,8 @@
     <string name="host_ui_power_saving_tip">仅作用于顶栏、底栏与卡片美化。开启后，滚动时复用玻璃和卡片材质以降低功耗，材质更新偶尔会延后一帧。宿主性能优化已独立至「增强 → 增强进阶设置 → 性能」。重启哔哩哔哩后生效。</string>
     <string name="host_bottom_bar_touch_glow">底栏触控光晕</string>
     <string name="host_bottom_bar_touch_glow_tip">开启后，触摸底栏图标时显示光晕，光晕随触点移动和变化。重启哔哩哔哩后生效。</string>
+    <string name="host_chrome_auto_hide">滚动时自动隐藏顶栏和底栏</string>
+    <string name="host_chrome_auto_hide_tip">向上滚动内容时自动收起首页顶栏和底栏，向下滚动或回到列表顶部时恢复。当前支持传统 View 列表，重启哔哩哔哩后生效。</string>
     <string name="host_top_bar_liquid_glass">顶栏悬浮胶囊</string>
     <string name="host_top_bar_liquid_glass_tip">开启后，哔哩哔哩顶栏显示为悬浮玻璃胶囊，保留原版标签指示器和个性装扮配色。视频流延伸至状态栏下方，顶栏下方的模糊逐渐减弱。渲染开销略有增加。重启哔哩哔哩后生效。</string>
     <string name="host_glass_material">玻璃材质</string>

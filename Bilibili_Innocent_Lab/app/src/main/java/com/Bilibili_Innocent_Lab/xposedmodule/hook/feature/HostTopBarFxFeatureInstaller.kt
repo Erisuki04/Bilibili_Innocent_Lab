@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class HostTopBarFxFeatureInstaller(
     private val liquidGlass: Boolean,
     private val touchGlow: Boolean,
+    private val autoHide: Boolean = false,
     private val points: VersionAdapter.HomeTopBarPoints?,
     private val appearance: HostChromeAppearance = HostChromeAppearance(),
     private val backgroundPreset: HostBackgroundPreset = HostBackgroundPreset.OFF,
@@ -42,7 +43,7 @@ internal class HostTopBarFxFeatureInstaller(
 
     override fun install(environment: HookEnvironment): FeatureInstallResult {
         if (environment.processName != TARGET_PACKAGE) return FeatureInstallResult.Skipped("non-main-process")
-        if (!liquidGlass && !touchGlow) return FeatureInstallResult.Skipped("disabled")
+        if (!liquidGlass && !touchGlow && !autoHide) return FeatureInstallResult.Skipped("disabled")
         fun observed() { if (firstObserved.compareAndSet(false, true)) environment.reportRuntimeEvidence(ID, FeatureRuntimeStage.OBSERVED) }
         fun applied(path: String) {
             if (firstHit.compareAndSet(false, true)) {
@@ -57,7 +58,7 @@ internal class HostTopBarFxFeatureInstaller(
                 environment.logError("host_top_bar_fx_error", "[BIL] 宿主顶栏视觉增强失败: $error")
             }
         }
-        val config = HostTopBarFxConfig(liquidGlass, touchGlow, appearance, backgroundPreset)
+        val config = HostTopBarFxConfig(liquidGlass, touchGlow, appearance, backgroundPreset, autoHide)
         val viewPoint = points?.baseOnViewCreated
         fun attach(root: ViewGroup, fragment: Any?) {
             observed()

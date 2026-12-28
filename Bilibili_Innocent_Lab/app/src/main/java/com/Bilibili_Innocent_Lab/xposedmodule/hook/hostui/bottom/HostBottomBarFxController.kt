@@ -43,14 +43,18 @@ internal object HostBottomBarFxController {
     fun attach(tabHost: ViewGroup, config: HostBottomBarFxConfig,
         onApplied: () -> Unit = {}, onMissing: () -> Unit = {},
         onError: (Throwable) -> Unit = { ModernHookLog.error("[BIL] 底栏装配失败", it) }) {
-        if (!config.liquidGlass && !config.touchGlow) return
+        if (!config.liquidGlass && !config.touchGlow && !config.autoHide) return
         attachments.post(tabHost, { attachInternal(tabHost, config) }, onApplied, onMissing, onError)
     }
 
     private fun attachInternal(tabHost: ViewGroup, config: HostBottomBarFxConfig): Boolean {
         if (tabHost in attachedHosts) return true
         if (!tabHost.isAttachedToWindow || tabHost.width <= 0 || tabHost.height <= 0) return false
-        HostChromeAutoHideBinding.attachBottom(tabHost)
+        if (config.autoHide) HostChromeAutoHideBinding.attachBottom(tabHost)
+        if (!config.liquidGlass && !config.touchGlow) {
+            attachedHosts.add(tabHost)
+            return true
+        }
 
         val context = tabHost.context
         val density = tabHost.resources.displayMetrics.density
