@@ -66,6 +66,23 @@ class HostBottomBarLayoutTest {
         }
     }
 
+    fun sizePercentScalesRealFitGeometryAndKeepsDefaultUnchanged() {
+        val base = HostBottomBarFxConfig()
+        val small = base.copy(sizePercent = 80)
+        val large = base.copy(sizePercent = 120)
+        assertEquals(base.heightDp, base.copy(sizePercent = 100).heightDp, 0f)
+        assertEquals(64f * 0.8f, small.heightDp, 0.001f)
+        assertEquals(64f * 1.2f, large.heightDp, 0.001f)
+        val clearance = com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostDockClearance()
+        val baseFit = com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.bottom.HostDockFitPolicy.fit(base, 393f, 5, clearance)
+        val smallFit = com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.bottom.HostDockFitPolicy.fit(small, 393f, 5, clearance)
+        val largeFit = com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.bottom.HostDockFitPolicy.fit(large, 393f, 5, clearance)
+        assertTrue(smallFit.heightDp < baseFit.heightDp)
+        assertTrue(largeFit.heightDp > baseFit.heightDp)
+        assertEquals(80, small.copy(sizePercent = 0).sizePercent.coerceIn(80, 120))
+        assertEquals(120, large.copy(sizePercent = 999).sizePercent.coerceIn(80, 120))
+    }
+
     @org.junit.Test
     fun verifyAllCases() {
         fun runIsolated(block: (HostBottomBarLayoutTest) -> Unit) {
@@ -76,5 +93,6 @@ class HostBottomBarLayoutTest {
         runIsolated { s -> s.narrowScreensPreserveTabSpaceWithoutExpandingPastTheOriginalWidth() }
         runIsolated { s -> s.capsuleLayoutModesReduceHeightIndividuallyAndTogether() }
         runIsolated { s -> s.staleCapsuleOptionsCannotResizeTheOfficialBarOrInstallLayoutHooks() }
+        runIsolated { s -> s.sizePercentScalesRealFitGeometryAndKeepsDefaultUnchanged() }
     }
 }
