@@ -5,6 +5,7 @@ package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common
 
 import android.os.Looper
 import android.view.View
+import androidx.recyclerview.widget.RecyclerView
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
