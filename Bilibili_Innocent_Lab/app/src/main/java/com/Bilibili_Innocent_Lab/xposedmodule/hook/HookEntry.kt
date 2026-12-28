@@ -1488,6 +1488,7 @@ class HookEntry : XposedModule() {
                     ),
                     points = hostAdaptResult?.bottomBar,
                     compact = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_COMPACT, false),
+                    sizePercent = prefs.getInt(FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT, 100),
                     iconOnly = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_ICON_ONLY, false),
                     mineGarbDim = prefs.getBoolean(FeaturePreferences.HOST_MINE_GARB_DIM, true),
                     badgeAccent = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_BADGE_ACCENT, false),
