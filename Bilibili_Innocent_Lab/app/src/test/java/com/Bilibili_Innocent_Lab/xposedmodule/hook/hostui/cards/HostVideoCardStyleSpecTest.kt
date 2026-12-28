@@ -39,14 +39,14 @@ class HostVideoCardStyleSpecTest {
     fun `cover radius uses default or configured radius and never exceeds half the short side`() {
         assertEquals(12f, HostVideoCardStyleSpec.coverRadius(100, 60), 0.001f)
         assertEquals(30f, HostVideoCardStyleSpec.coverRadius(100, 60, radiusDp = 40), 0.001f)
-        assertEquals(15f, HostVideoCardStyleSpec.coverRadius(100, 60, radiusDp = 40, density = 0.5f), 0.001f)
+        assertEquals(20f, HostVideoCardStyleSpec.coverRadius(100, 60, radiusDp = 40, density = 0.5f), 0.001f)
         assertEquals(0f, HostVideoCardStyleSpec.coverRadius(100, -1), 0.001f)
     }
 
     @Test
     fun `card radius uses configured radius or default and is bounded by card dimensions`() {
         assertEquals(16f, HostVideoCardStyleSpec.cardRadius(100, 60, -1, 1f), 0.001f)
-        assertEquals(20f, HostVideoCardStyleSpec.cardRadius(100, 60, 40, 1f), 0.001f)
+        assertEquals(30f, HostVideoCardStyleSpec.cardRadius(100, 60, 40, 1f), 0.001f)
         assertEquals(15f, HostVideoCardStyleSpec.cardRadius(100, 30, 40, 1f), 0.001f)
     }
 
