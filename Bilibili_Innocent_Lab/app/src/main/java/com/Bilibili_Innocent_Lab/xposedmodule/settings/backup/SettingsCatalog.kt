@@ -22,7 +22,7 @@ import com.Bilibili_Innocent_Lab.xposedmodule.settings.backup.specs.SystemAndAge
 internal object SettingsCatalog {
     const val PRODUCT_ID = "bilibili-innocent-lab.settings"
     const val SCOPE_ID = "core-user-settings"
-    const val CATALOG_VERSION = 104
+    const val CATALOG_VERSION = 105
     private val LOGICAL_ID_PATTERN = Regex("[a-z0-9][a-z0-9._-]{0,127}")
     const val ID_PLAYER_LANDSCAPE_ELEMENTS_ENABLED = "player.landscape_elements.enabled"
     const val ID_PLAYER_LANDSCAPE_ELEMENTS_HIDDEN = "player.landscape_elements.hidden"
