@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/video-card-size
+      - cleanup/verified-features
     paths:
       - 'Bilibili_Innocent_Lab/app/src/**'
       - '.github/workflows/video-card-size-check.yml'

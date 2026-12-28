@@ -23,22 +23,8 @@ internal object DiagnosticCapabilityCatalog {
      * 客户端是按 "比我已知的版本更新" 做增量的，
      * VERSION 涨了却没有任何条目标在新版本上，增量就是空集（有测试钉住）。
      */
-    const val VERSION = 61
+    const val VERSION = 60
     val definitions = listOf(
-        DiagnosticCapabilityDefinition(
-            "host_detail_text_size",
-            "host_detail_appearance",
-            R.string.host_detail_text_size,
-            setOf("host.detail.text_size_percent"),
-            introducedCatalogVersion = 61
-        ),
-        DiagnosticCapabilityDefinition(
-            "host_detail_spacing",
-            "host_detail_appearance",
-            R.string.host_detail_spacing,
-            setOf("host.detail.spacing_percent"),
-            introducedCatalogVersion = 61
-        ),
         DiagnosticCapabilityDefinition(
             "host_chrome_auto_hide",
             "home_top_bar_purify",

@@ -43,11 +43,13 @@ internal fun MainActivity.showHostVideoCardSizeDialog(anchor: View, onSaved: () 
         textColor = getColor(R.color.colorTextDark)
         gravity = Gravity.CENTER
     }
-    var selectedPercent = prefs().getInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, 100).coerceIn(80, 100)
+    var selectedPercent = HostVideoCardStyleSpec.normalizeSizePercent(
+        prefs().getInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT)
+    )
     value.text = "$selectedPercent%"
     val slider = LumenSlider(this).apply {
         contentDescription = getString(R.string.host_video_card_size)
-        valueFormatter = LumenSliderValueFormatter { "${it.roundToInt().coerceIn(80, 100)}%" }
+        valueFormatter = LumenSliderValueFormatter { "${HostVideoCardStyleSpec.normalizeSizePercent(it.roundToInt())}%" }
         configurePreparedSkinSlider(
             slider = this,
             range = LumenSliderRange(from = 80f, to = 100f, step = 1f),
@@ -56,16 +58,16 @@ internal fun MainActivity.showHostVideoCardSizeDialog(anchor: View, onSaved: () 
         )
         setOnValueChangeListener { _, rawValue, fromUser ->
             if (!fromUser) return@setOnValueChangeListener
-            selectedPercent = rawValue.roundToInt().coerceIn(80, 100)
+            selectedPercent = HostVideoCardStyleSpec.normalizeSizePercent(rawValue.roundToInt())
             value.text = "$selectedPercent%"
         }
     }
     container.addView(value, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (16 * density).toInt() })
     container.addView(slider, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (8 * density).toInt() })
     fun save(percent: Int) {
-        runCatching { prefs().edit { putInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, percent) } }
+        val normalized = HostVideoCardStyleSpec.normalizeSizePercent(percent)
+        runCatching { prefs().edit { putInt(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, normalized) } }
             .onSuccess {
-                
                 onSaved()
                 dismissWithAnimation(dialog, container) {}
             }.onFailure {

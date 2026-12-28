@@ -250,7 +250,7 @@ internal class HostBackgroundPages(
         private var windowBackground = WeakReference<Drawable>(null)
         private val detailSurfaces = if (kind == HostBackgroundPagePolicy.Kind.NATIVE && videoPanel(root) ||
             kind == HostBackgroundPagePolicy.Kind.COMMENT)
-            HostDetailSurfaces(root, detailBackgrounds, background.detailTextSizePercent, background.detailSpacingPercent) else null
+            HostDetailSurfaces(root, detailBackgrounds) else null
         private var opusChrome: HostOpusChrome? = null
         private var detailToolbarTransition: HostDetailToolbarTransition? = null
         private val pageChrome = if (kind == HostBackgroundPagePolicy.Kind.NATIVE || kind == HostBackgroundPagePolicy.Kind.DYNAMIC)

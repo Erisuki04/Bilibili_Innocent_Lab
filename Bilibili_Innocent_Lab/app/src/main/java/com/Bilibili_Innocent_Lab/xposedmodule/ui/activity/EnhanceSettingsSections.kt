@@ -9,7 +9,6 @@ import com.Bilibili_Innocent_Lab.xposedmodule.ui.meguviz.LinearSettingsScope
 import com.Bilibili_Innocent_Lab.xposedmodule.ui.meguviz.summaryRow
 import com.Bilibili_Innocent_Lab.xposedmodule.ui.meguviz.switchRow
 
-import android.app.AlertDialog
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
@@ -1475,57 +1474,6 @@ internal fun MainActivity.enhanceBrowsingCategory(scope: LinearSettingsScope) = 
         isChecked = detailAutoExpand
         setOnCheckedChangeListener { button, checked ->
             applyModeledToggle(FeaturePreferences.DETAIL_AUTO_EXPAND, checked, button)
-        }
-    }
-
-    textView(key = "EnhanceSettingsSections:detailTextSize",
-        lparams = params(widthMatchParent = true) { topMargin = 12.dp }
-    ) {
-        settingsDestinations.bind("host.detail.text_size_percent", this)
-        val choices = intArrayOf(85, 90, 95, 100, 105, 110, 115, 120, 125)
-        fun label(value: Int) = "详情页字体大小：$value%"
-        text = label(prefs().getInt(FeaturePreferences.HOST_DETAIL_TEXT_SIZE_PERCENT, 100))
-        textColor = colorResource(R.color.colorTextGray)
-        textSize = 15f
-        setPadding(12.dp, 10.dp, 12.dp, 10.dp)
-        background = selfRippleBackground(10f)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { anchor ->
-            val current = prefs().getInt(FeaturePreferences.HOST_DETAIL_TEXT_SIZE_PERCENT, 100)
-            AlertDialog.Builder(this@enhanceBrowsingCategory)
-                .setTitle("视频详情页字体大小")
-                .setSingleChoiceItems(choices.map(::label).toTypedArray(), choices.indexOf(current).coerceAtLeast(0)) { dialog, which ->
-                    val value = choices[which]
-                    prefs().edit { putInt(FeaturePreferences.HOST_DETAIL_TEXT_SIZE_PERCENT, value) }
-                    (anchor as? android.widget.TextView)?.text = label(value) + "（重启 B 站生效）"
-                    dialog.dismiss()
-                }.setNegativeButton(android.R.string.cancel, null).show()
-        }
-    }
-    textView(key = "EnhanceSettingsSections:detailSpacing",
-        lparams = params(widthMatchParent = true) { topMargin = 4.dp }
-    ) {
-        settingsDestinations.bind("host.detail.spacing_percent", this)
-        val choices = intArrayOf(75, 85, 90, 95, 100, 105, 110)
-        fun label(value: Int) = "详情页内容间距：$value%"
-        text = label(prefs().getInt(FeaturePreferences.HOST_DETAIL_SPACING_PERCENT, 100))
-        textColor = colorResource(R.color.colorTextGray)
-        textSize = 15f
-        setPadding(12.dp, 10.dp, 12.dp, 10.dp)
-        background = selfRippleBackground(10f)
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { anchor ->
-            val current = prefs().getInt(FeaturePreferences.HOST_DETAIL_SPACING_PERCENT, 100)
-            AlertDialog.Builder(this@enhanceBrowsingCategory)
-                .setTitle("视频详情页内容间距")
-                .setSingleChoiceItems(choices.map(::label).toTypedArray(), choices.indexOf(current).coerceAtLeast(0)) { dialog, which ->
-                    val value = choices[which]
-                    prefs().edit { putInt(FeaturePreferences.HOST_DETAIL_SPACING_PERCENT, value) }
-                    (anchor as? android.widget.TextView)?.text = label(value) + "（重启 B 站生效）"
-                    dialog.dismiss()
-                }.setNegativeButton(android.R.string.cancel, null).show()
         }
     }
     textView(key = "EnhanceSettingsSections:detailAutoExpandTip",

@@ -335,9 +335,11 @@ internal class HostVideoCardStyle(
         if (sizePercent < HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT && parent != null && parent.width > 0) {
             val contentWidth = parent.width - parent.paddingLeft - parent.paddingRight -
                 rowDecorations.left - rowDecorations.right
+            // span 0/1 的列归属由宿主 GridLayoutManager 反射读取；同一次测量只读取一次。
+            val doubleColumnSpan = if (span in 0..1) grid?.doubleColumnSpan(manager, params) else null
             val allocatedWidth = when {
                 span == 2 -> contentWidth
-                span in 0..1 && (grid?.doubleColumnSpan(manager, params) == 0 || grid?.doubleColumnSpan(manager, params) == 1) -> contentWidth / 2
+                span in 0..1 && doubleColumnSpan in 0..1 -> contentWidth / 2
                 else -> 0
             }
             val inset = HostVideoCardStyleSpec.horizontalInset(allocatedWidth, sizePercent)
@@ -346,11 +348,14 @@ internal class HostVideoCardStyle(
                 finalRight = (finalRight + inset).coerceAtLeast(0)
             }
         }
-        params.setMargins(
-            finalLeft,
-            if (custom) homeSpacing.verticalMargin(span, true, rowDecorations.top, density) ?: top else top,
-            finalRight,
-            if (custom) homeSpacing.verticalMargin(span, false, rowDecorations.bottom, density) ?: bottom else bottom)
+        val finalTop = if (custom) homeSpacing.verticalMargin(span, true, rowDecorations.top, density) ?: top else top
+        val finalBottom = if (custom) homeSpacing.verticalMargin(span, false, rowDecorations.bottom, density) ?: bottom else bottom
+        // RecyclerView 可能在一次布局周期内多次请求预测量；边距未变化时不重复写 LayoutParams。
+        if (params.leftMargin != finalLeft || params.topMargin != finalTop ||
+            params.rightMargin != finalRight || params.bottomMargin != finalBottom
+        ) {
+            params.setMargins(finalLeft, finalTop, finalRight, finalBottom)
+        }
         if (custom && span in 0..3) onApplied()
     }
 

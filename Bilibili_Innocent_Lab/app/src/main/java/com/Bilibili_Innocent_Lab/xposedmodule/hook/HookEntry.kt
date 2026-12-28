@@ -1902,9 +1902,7 @@ class HookEntry : XposedModule() {
                     blur = prefs.getInt(FeaturePreferences.HOST_BACKGROUND_BLUR, 16),
                     saturation = prefs.getInt(FeaturePreferences.HOST_BACKGROUND_SATURATION, 85),
                     veil = prefs.getInt(FeaturePreferences.HOST_BACKGROUND_VEIL, 35),
-                    asset = prefs.getString(FeaturePreferences.HOST_BACKGROUND_ASSET, ""),
-                    detailTextSizePercent = prefs.getInt(FeaturePreferences.HOST_DETAIL_TEXT_SIZE_PERCENT, 100),
-                    detailSpacingPercent = prefs.getInt(FeaturePreferences.HOST_DETAIL_SPACING_PERCENT, 100)
+                    asset = prefs.getString(FeaturePreferences.HOST_BACKGROUND_ASSET, "")
                 ).normalized()
             )
             val followFeedInstaller = FollowFeedFeatureInstaller(
