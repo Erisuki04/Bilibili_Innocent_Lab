@@ -6,6 +6,7 @@ package com.Bilibili_Innocent_Lab.xposedmodule.hook.feature
 import android.animation.ValueAnimator
 import android.os.Build
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import com.Bilibili_Innocent_Lab.xposedmodule.runtime.KavaMemberLookup
 import java.lang.ref.WeakReference
@@ -37,7 +38,7 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
             ?: return FeatureInstallResult.Skipped("missing-fragment-view")
         val isVisible = KavaMemberLookup.methodOrNull(fragment, "isVisible")
             ?: return FeatureInstallResult.Skipped("missing-visible-state")
-        val motion = MinePageMotionController(getView, isVisible)
+        val motion = MinePageMotionController(getView, isVisible, environment.logInfo)
 
         environment.registrar.exact("mine_page_motion.resume", resume.declaringClass, resume.name, *resume.parameterTypes) {
             after {
@@ -68,7 +69,8 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
 
     private class MinePageMotionController(
         private val getView: java.lang.reflect.Method,
-        private val isVisible: java.lang.reflect.Method
+        private val isVisible: java.lang.reflect.Method,
+        private val logInfo: (String, String) -> Unit
     ) {
         private data class Baseline(
             val alpha: Float,
@@ -79,6 +81,7 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
 
         private val visibility = WeakHashMap<Any, Boolean>()
         private val baselines = WeakHashMap<View, Baseline>()
+        private val inspectedRoots = java.util.Collections.newSetFromMap(WeakHashMap<View, Boolean>())
 
         fun onResume(fragment: Any?) = sync(fragment)
         fun onHiddenChanged(fragment: Any?, hidden: Boolean) {
@@ -113,7 +116,41 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
                 if (!currentRoot.isAttachedToWindow || !currentRoot.isShown ||
                     runCatching { isVisible.invoke(currentFragment) as? Boolean == true }.getOrDefault(false).not()
                 ) return@post
+                inspectOnce(currentRoot)
                 enter(currentRoot)
+            }
+        }
+
+        /**
+         * 只记录 View 结构，不读取 TextView 文本、账号信息、图片内容或用户数据。
+         * 通过一次性有界快照确认 9.25.0 真机上的头像与滚动容器，避免猜资源 ID 后盲目改宿主布局。
+         */
+        private fun inspectOnce(root: View) {
+            val shouldInspect = synchronized(inspectedRoots) { inspectedRoots.add(root) }
+            if (!shouldInspect) return
+            val lines = ArrayList<String>(MAX_INSPECTED_NODES)
+            data class Node(val view: View, val depth: Int)
+            val queue = java.util.ArrayDeque<Node>()
+            queue.add(Node(root, 0))
+            while (queue.isNotEmpty() && lines.size < MAX_INSPECTED_NODES) {
+                val (view, depth) = queue.removeFirst()
+                val idName = if (view.id == View.NO_ID) "-" else runCatching {
+                    view.resources.getResourceEntryName(view.id)
+                }.getOrDefault(view.id.toString())
+                val parent = view.parent as? View
+                val left = if (parent != null) view.left - parent.scrollX else view.left
+                val top = if (parent != null) view.top - parent.scrollY else view.top
+                val children = (view as? ViewGroup)?.childCount ?: 0
+                lines += "d=\$depth \${view.javaClass.name} id=\$idName " +
+                    "xy=\$left,\$top size=\${view.width}x\${view.height} " +
+                    "scroll=\${view.scrollY} children=\$children " +
+                    "canScroll=\${view.canScrollVertically(-1)}/\${view.canScrollVertically(1)}"
+                if (depth < MAX_INSPECTED_DEPTH && view is ViewGroup) {
+                    for (index in 0 until view.childCount) queue.add(Node(view.getChildAt(index), depth + 1))
+                }
+            }
+            runCatching {
+                logInfo("mine_page_structure", "[BIL] mine_page_structure nodes=\${lines.size}\\n" + lines.joinToString("\\n"))
             }
         }
 
@@ -155,6 +192,8 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
             fragment != null && fragment.javaClass.name == MINE_FRAGMENT
 
         companion object {
+            private const val MAX_INSPECTED_NODES = 64
+            private const val MAX_INSPECTED_DEPTH = 5
             private const val MINE_FRAGMENT =
                 "tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment"
         }
