@@ -67,11 +67,13 @@ internal object HostKhomeAutoHideBinding {
                 scrollSourceSnapshot = null
             }
             root = WeakReference(decor)
+            activeRoot = WeakReference(decor)
             observe()
 
             val headerId = view.resources.getIdentifier("main_top_layout", "id", view.context.packageName)
             val frame = HostKhomeTopFloat.locate(view, headerId)
             if (frame == null) {
+                if (activeRoot.get() === decor) activeRoot.clear()
                 HostChromeAutoHideBinding.reset(decor)
                 HostChromeAutoHideBinding.clearBottom(decor)
                 topBar = null
@@ -149,6 +151,7 @@ internal object HostKhomeAutoHideBinding {
             // Compose owners can be temporarily detached during host page/window changes.
             // Keep the lease so the same owner can rebind when it is attached again.
             stopObserving()
+            if (activeRoot.get() === root.get()) activeRoot.clear()
             root.get()?.let {
                 HostChromeAutoHideBinding.reset(it)
                 HostChromeAutoHideBinding.clearBottom(it)
@@ -162,6 +165,13 @@ internal object HostKhomeAutoHideBinding {
     }
 
     private val leases = WeakHashMap<View, Lease>()
+    private var activeRoot = WeakReference<ViewGroup>(null)
+
+    /** Forward Compose LazyListState deltas to the currently attached khome chrome root. */
+    @Synchronized
+    fun onComposeScroll(dy: Int, atTop: Boolean) {
+        activeRoot.get()?.let { HostChromeAutoHideBinding.onComposeScroll(it, dy, atTop) }
+    }
 
     @Synchronized
     fun attach(owner: View) {
