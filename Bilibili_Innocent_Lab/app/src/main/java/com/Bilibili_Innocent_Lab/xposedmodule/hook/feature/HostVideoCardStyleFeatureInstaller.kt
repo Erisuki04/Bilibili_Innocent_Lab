@@ -320,9 +320,9 @@ internal class HostVideoCardStyleFeatureInstaller(
 
         /** 两项诊断仍独立，实际 bind Hook、卡片识别、主题读取和列表监听只安装一套。 */
         fun shared(enabled: Boolean, radiusDp: Int, backgroundConfig: HostBackgroundConfig,
-            cardSizePercent: Int = HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT,
             homeSpacing: HostHomeCardSpacingSpec = HostHomeCardSpacingSpec(), material: HostCardMaterial = HostCardMaterial.ORIGINAL,
-            cardSurfaces: Map<String, HookPoint> = emptyMap(), followFeedPoints: FollowFeedPoints? = null): List<FeatureInstaller> {
+            cardSurfaces: Map<String, HookPoint> = emptyMap(), followFeedPoints: FollowFeedPoints? = null,
+            cardSizePercent: Int = HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT): List<FeatureInstaller> {
             val delegate = HostVideoCardStyleFeatureInstaller(enabled, radiusDp, backgroundConfig,
                 id = if (enabled || homeSpacing.enabled || cardSizePercent != HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT) ID else BACKGROUND_ID, homeSpacing = homeSpacing.normalized(), cardSizePercent = cardSizePercent,
                 material = if (enabled) material else HostCardMaterial.ORIGINAL, cardSurfaces = cardSurfaces,
