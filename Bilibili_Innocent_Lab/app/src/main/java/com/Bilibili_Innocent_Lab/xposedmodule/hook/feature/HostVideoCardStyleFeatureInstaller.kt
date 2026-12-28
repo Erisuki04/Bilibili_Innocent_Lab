@@ -137,9 +137,9 @@ internal class HostVideoCardStyleFeatureInstaller(
             background = background.takeIf { backgroundConfig.enabled },
             homeSpacing = homeSpacing.normalized(), material = material, sizePercent = HostVideoCardStyleSpec.normalizeSizePercent(cardSizePercent),
             radiusDp = HostVideoCardStyleSpec.normalizeRadius(radiusDp), onApplied = {
-            if ((enabled || homeSpacing.enabled) && firstHit.compareAndSet(false, true)) {
+            if ((enabled || homeSpacing.enabled || cardSizePercent != HostVideoCardStyleSpec.DEFAULT_SIZE_PERCENT) && firstHit.compareAndSet(false, true)) {
                 environment.reportRuntimeEvidence(id, FeatureRuntimeStage.APPLIED)
-                environment.logInfo("${id}_applied", if (enabled) "[BIL] 视频卡片大圆角、柔影和留白已生效" else "[BIL] 首页视频卡片自定义间距已生效")
+                environment.logInfo("${id}_applied", if (enabled) "[BIL] 视频卡片大圆角、柔影和留白已生效" else if (homeSpacing.enabled) "[BIL] 首页视频卡片自定义间距已生效" else "[BIL] 视频卡片尺寸已生效")
             }
         }, onError = {
             if (firstError.compareAndSet(false, true)) {
