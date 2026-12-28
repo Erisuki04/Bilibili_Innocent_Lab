@@ -34,7 +34,7 @@ internal fun MainActivity.showHostVideoCardSizeDialog(anchor: View, onSaved: () 
         textColor = getColor(R.color.colorTextDark)
     })
     container.addView(TextView(this).apply {
-        text = getString(R.string.host_video_card_percent_tip)
+        text = getString(R.string.host_video_card_size_tip)
         textSize = 12f
         textColor = getColor(R.color.colorTextGray)
     }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (12 * density).toInt() })
