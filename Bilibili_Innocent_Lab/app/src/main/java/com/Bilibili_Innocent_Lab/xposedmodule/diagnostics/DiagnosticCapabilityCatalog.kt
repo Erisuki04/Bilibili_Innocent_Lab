@@ -185,6 +185,7 @@ internal object DiagnosticCapabilityCatalog {
         DiagnosticCapabilityDefinition("host_video_cards", "host_video_cards", R.string.host_video_cards,
             setOf("host.video_cards.enabled", "host.video_cards.radius_dp", "host.cards.material",
                 "host.home_cards.horizontal_dp", "host.home_cards.vertical_dp",
+                "host.video_cards.size_percent",
                 // 省电开关同时作用于顶栏、底栏和卡片；卡片是它最主要的消费者，矩阵里归在这一项。
                 "host.ui.power_saving.enabled"), introducedCatalogVersion = 18),
         DiagnosticCapabilityDefinition("search_home_recommend_hidden", "search_home_recommend_hidden", R.string.hide_search_home_recommend, setOf("search.home_recommend.hidden"), introducedCatalogVersion = 4),
@@ -307,6 +308,7 @@ internal object DiagnosticCapabilityCatalog {
             "host.bottom_bar.icon_only.enabled",
             "host.mine.garb_dim.enabled",
             "host.bottom_bar.badge_accent.enabled",
+            "host.bottom_bar.size_percent",
             "host.bottom_bar.touch_glow.enabled"
         )),
         DiagnosticCapabilityDefinition("player_default_quality", "player_default_quality", R.string.player_default_quality, setOf("player.default_quality.qn")),
