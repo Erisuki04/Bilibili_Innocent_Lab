@@ -21,7 +21,12 @@ internal object HostKhomeAutoHideBinding {
         private val owner = WeakReference(owner)
         private val root = WeakReference(owner.rootView as? ViewGroup)
         private var observer: WeakReference<ViewTreeObserver>? = null
-        private var listening = false
+        private var active = true
+        private var topBar: WeakReference<View>? = null
+        private var searchRow: WeakReference<View>? = null
+        private var bottomBar: WeakReference<View>? = null
+
+        val isActive: Boolean get() = active
 
         private val preDraw = ViewTreeObserver.OnPreDrawListener {
             sync()
@@ -43,7 +48,6 @@ internal object HostKhomeAutoHideBinding {
             stopObserving()
             current.addOnPreDrawListener(preDraw)
             observer = WeakReference(current)
-            listening = true
         }
 
         private fun sync() {
@@ -55,19 +59,33 @@ internal object HostKhomeAutoHideBinding {
             val headerId = view.resources.getIdentifier("main_top_layout", "id", view.context.packageName)
             val frame = HostKhomeTopFloat.locate(view, headerId)
             if (frame == null) {
-                HostChromeAutoHideBinding.attachScrollSource(decor, null)
+                HostChromeAutoHideBinding.reset(decor)
+                topBar = null
+                searchRow = null
+                bottomBar = null
                 return
             }
 
-            HostChromeAutoHideBinding.attachTop(decor, frame.appBar, frame.header)
+            if (topBar?.get() !== frame.appBar || searchRow?.get() !== frame.header) {
+                HostChromeAutoHideBinding.attachTop(decor, frame.appBar, frame.header)
+                topBar = WeakReference(frame.appBar)
+                searchRow = frame.header?.let(::WeakReference)
+            }
             HostChromeAutoHideBinding.attachScrollSource(decor, HostKhomeTopFloat.activeList(frame))
 
             val tabHostId = view.resources.getIdentifier("tab_host", "id", view.context.packageName)
             val tabHost = if (tabHostId != 0) decor.findViewById<View>(tabHostId) else null
             val composeOwner = tabHost?.let(::findAndroidComposeView)
             val bottom = composeOwner?.let { HostKhomeBottomFloat.locate(it)?.host }
-            if (bottom != null) HostChromeAutoHideBinding.attachBottom(bottom)
-            else HostChromeAutoHideBinding.clearBottom(decor)
+            if (bottom != null) {
+                if (bottomBar?.get() !== bottom) {
+                    HostChromeAutoHideBinding.attachBottom(bottom)
+                    bottomBar = WeakReference(bottom)
+                }
+            } else if (bottomBar?.get() != null) {
+                HostChromeAutoHideBinding.clearBottom(decor)
+                bottomBar = null
+            }
         }
 
         private fun findAndroidComposeView(root: View): View? {
@@ -105,7 +123,9 @@ internal object HostKhomeAutoHideBinding {
 
     @Synchronized
     fun attach(owner: View) {
-        if (leases.containsKey(owner)) return
+        val existing = leases[owner]
+        if (existing?.isActive == true) return
+        leases.remove(owner)
         val lease = Lease(owner)
         leases[owner] = lease
         lease.start()
