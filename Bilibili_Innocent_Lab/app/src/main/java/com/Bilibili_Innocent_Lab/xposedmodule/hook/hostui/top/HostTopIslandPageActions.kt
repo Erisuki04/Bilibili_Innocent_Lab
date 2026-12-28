@@ -82,7 +82,7 @@ internal class HostTopIslandPageActions(private val root: ViewGroup, private val
             // 横向轮播/频道条与 ViewPager2 内部横向列表不是纵向信息流；直接跳过避免吞掉主列表。
             return view.takeIf { HostRecyclerAccess.isVerticalRecyclerView(it) }
         }
-        if (view is AbsListView || view is ScrollView) return view
+        if (view is AbsListView || view is ScrollView || HostRecyclerAccess.isNestedScrollView(view)) return view
         if (view !is ViewGroup) return null
         if (HostRecyclerAccess.isViewPager2(view)) {
             val strip = (if (view.childCount > 0) view.getChildAt(0) else null) as? ViewGroup ?: return null
