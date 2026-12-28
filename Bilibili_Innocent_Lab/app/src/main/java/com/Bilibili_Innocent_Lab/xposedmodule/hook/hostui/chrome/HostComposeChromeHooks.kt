@@ -13,7 +13,6 @@ import com.Bilibili_Innocent_Lab.xposedmodule.settings.appearance.HostChromeAppe
 import com.Bilibili_Innocent_Lab.xposedmodule.runtime.KavaMemberLookup as Lookup
 import java.lang.ref.WeakReference
 import java.lang.reflect.Method
-import java.lang.reflect.Modifier
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -382,7 +381,10 @@ internal object HostComposeChromeHooks {
         val dispatch = Lookup.inheritedMethodOrNull(stateClass, "dispatchRawDelta", floatType)
             ?.takeIf { it.returnType == floatType } ?: return false
         val layoutInfo = Lookup.inheritedMethodOrNull(stateClass, "getLayoutInfo") ?: return false
-        val canScrollBackward = Lookup.inheritedMethodOrNull(stateClass, "getCanScrollBackward") ?: return false
+        val canScrollBackward = Lookup.inheritedMethodOrNull(stateClass, "getCanScrollBackward")
+        val firstVisibleIndex = Lookup.inheritedMethodOrNull(stateClass, "getFirstVisibleItemIndex")
+        val firstVisibleOffset = Lookup.inheritedMethodOrNull(stateClass, "getFirstVisibleItemScrollOffset")
+        if (canScrollBackward == null && (firstVisibleIndex == null || firstVisibleOffset == null)) return false
 
         environment.registrar.exact("host_chrome.compose.lazy_list_scroll", dispatch.declaringClass,
             dispatch.name, *dispatch.parameterTypes) {
@@ -396,11 +398,12 @@ internal object HostComposeChromeHooks {
                     val orientation = Lookup.inheritedMethodOrNull(info.javaClass, "getOrientation")
                         ?.invoke(info)?.toString()
                     if (!orientation.equals("Vertical", ignoreCase = true)) return@runCatching
-                    val atTop = canScrollBackward.invoke(state) == false
-                    val delta = consumed.toInt().let { whole ->
-                        if (whole == 0) if (consumed > 0f) 1 else -1 else whole
+                    val atTop = if (canScrollBackward != null) {
+                        canScrollBackward.invoke(state) == false
+                    } else {
+                        firstVisibleIndex?.invoke(state) == 0 && firstVisibleOffset?.invoke(state) == 0
                     }
-                    HostKhomeAutoHideBinding.onComposeScroll(delta, atTop)
+                    HostKhomeAutoHideBinding.onComposeScroll(consumed, atTop)
                 }.onFailure(onError)
             }
         }
