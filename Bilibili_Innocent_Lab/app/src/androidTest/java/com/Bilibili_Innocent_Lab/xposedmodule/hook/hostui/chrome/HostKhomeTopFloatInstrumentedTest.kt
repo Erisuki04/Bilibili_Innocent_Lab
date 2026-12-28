@@ -148,7 +148,8 @@ class HostKhomeTopFloatInstrumentedTest {
                 frame = HostKhomeTopFloat.Frame(root, root, content, null)
             }
             idle()
-            val active = main { HostKhomeTopFloat().activeList(frame) }
+            var active: View? = null
+            main { active = HostKhomeTopFloat().activeList(frame) }
             assertTrue("The selected adapter page must supply the feed list", active === expected)
         }
     }

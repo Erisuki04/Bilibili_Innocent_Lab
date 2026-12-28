@@ -155,7 +155,7 @@ class FrameRifeBilpVerificationDeviceTest {
                 FrameInterpolationBackend.Status.OK,
                 cpuEngine.process(left, right, cpuOut, width, height, 0.5f)
             )
-            val cpuBytes = snapshotBytes(cpuOut)
+            snapshotBytes(cpuOut)
         }
 
         val vkOptOpened = FrameInterpolationBackend.openFromPlugin(
