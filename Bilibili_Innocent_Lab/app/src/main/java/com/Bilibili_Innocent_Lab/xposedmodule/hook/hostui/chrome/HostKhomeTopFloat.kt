@@ -82,7 +82,7 @@ internal class HostKhomeTopFloat {
         val content = frame.content ?: return null
         val pager = findPager(content) ?: return null
         val strip = pager.getChildAt(0) as? ViewGroup ?: return null
-        val index = HostRecyclerAccess.currentItemOf(pager)
+        val index = HostRecyclerAccess.currentItemOf(pager) ?: return null
         val page = strip.getChildAt(index) ?: return null
         return primaryList(page)
     }
