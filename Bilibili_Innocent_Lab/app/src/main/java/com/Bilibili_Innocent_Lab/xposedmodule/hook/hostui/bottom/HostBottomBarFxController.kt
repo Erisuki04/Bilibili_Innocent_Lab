@@ -443,6 +443,7 @@ internal object HostBottomBarFxController {
         val compact: Boolean,
         val iconOnly: Boolean,
         val liquidGlass: Boolean,
+        val sizePercent: Int,
         val fit: HostDockFit
     )
     private val dockFits = WeakHashMap<ViewGroup, DockFitMemo>()
@@ -471,7 +472,7 @@ internal object HostBottomBarFxController {
             if (it.signature == signature && it.tabCount == tabCount &&
                 it.density == liveDensity && it.fontScale == fontScale && it.isRtl == isRtl &&
                 it.compact == config.compact && it.iconOnly == config.iconOnly &&
-                it.liquidGlass == config.liquidGlass
+                it.liquidGlass == config.liquidGlass && it.sizePercent == config.sizePercent
             ) return it.fit
         }
         val parentWidth = parent?.width?.takeIf { it > 0 } ?: tabHost.resources.displayMetrics.widthPixels
@@ -484,7 +485,7 @@ internal object HostBottomBarFxController {
         return HostDockFitPolicy.fit(config, availableWidth / liveDensity, tabCount, clearance, fontScale, isRtl).also {
             dockFits[tabHost] = DockFitMemo(
                 signature, tabCount, liveDensity, fontScale, isRtl,
-                config.compact, config.iconOnly, config.liquidGlass, it
+                config.compact, config.iconOnly, config.liquidGlass, config.sizePercent, it
             )
         }
     }
