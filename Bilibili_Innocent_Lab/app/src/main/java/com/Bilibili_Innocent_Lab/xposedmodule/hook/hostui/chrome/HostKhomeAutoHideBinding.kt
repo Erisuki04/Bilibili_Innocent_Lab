@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostChromeAutoHideBinding
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.modern.ModernHookLog
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
@@ -89,6 +90,7 @@ internal object HostKhomeAutoHideBinding {
             val activeList = topFloat.activeList(frame)
             if (!hasScrollSourceSnapshot || scrollSourceSnapshot?.get() !== activeList) {
                 HostChromeAutoHideBinding.attachScrollSource(decor, activeList)
+                ModernHookLog.info("[BIL] chrome-auto-hide: khome frame=${frame.appBar.javaClass.name} content=${frame.content?.javaClass?.name ?: "none"} feed=${activeList?.javaClass?.name ?: "none"}")
                 scrollSourceSnapshot = activeList?.let(::WeakReference)
                 hasScrollSourceSnapshot = true
             }
@@ -100,6 +102,7 @@ internal object HostKhomeAutoHideBinding {
             if (bottom != null) {
                 if (bottomBar?.get() !== bottom) {
                     HostChromeAutoHideBinding.attachBottom(bottom)
+                    ModernHookLog.info("[BIL] chrome-auto-hide: khome bottom target found")
                     bottomBar = WeakReference(bottom)
                 }
             } else if (bottomBar?.get() != null) {
