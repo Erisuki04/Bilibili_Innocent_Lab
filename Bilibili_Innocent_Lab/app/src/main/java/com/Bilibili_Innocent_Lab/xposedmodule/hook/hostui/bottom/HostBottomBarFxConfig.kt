@@ -18,7 +18,8 @@ internal data class HostBottomBarFxConfig(
     val badgeAccent: Boolean = false,
     val sizePercent: Int = 100
 ) {
-    val sizeScale: Float get() = sizePercent.coerceIn(80, 120) / 100f {
+    val sizeScale: Float get() = sizePercent.coerceIn(80, 120) / 100f
+
     val heightDp: Float
         get() = (when {
             !liquidGlass -> HostNavigationMotion.BAR_HEIGHT_DP.toFloat()
