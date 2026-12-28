@@ -17,6 +17,8 @@ import java.util.WeakHashMap
  * We resolve that page on pre-draw, so a stale/off-screen page can never keep driving the bars.
  */
 internal object HostKhomeAutoHideBinding {
+    // activeList is a pure view-tree query on the existing khome top-float helper.
+    private val topFloat = HostKhomeTopFloat()
     private class Lease(owner: View) : View.OnAttachStateChangeListener {
         private val owner = WeakReference(owner)
         private var root = WeakReference(owner.rootView as? ViewGroup)
@@ -73,7 +75,7 @@ internal object HostKhomeAutoHideBinding {
                 topBar = WeakReference(frame.appBar)
                 searchRow = frame.header?.let { WeakReference(it) }
             }
-            HostChromeAutoHideBinding.attachScrollSource(decor, HostKhomeTopFloat.activeList(frame))
+            HostChromeAutoHideBinding.attachScrollSource(decor, topFloat.activeList(frame))
 
             val tabHostId = view.resources.getIdentifier("tab_host", "id", view.context.packageName)
             val tabHost = if (tabHostId != 0) decor.findViewById<View>(tabHostId) else null
