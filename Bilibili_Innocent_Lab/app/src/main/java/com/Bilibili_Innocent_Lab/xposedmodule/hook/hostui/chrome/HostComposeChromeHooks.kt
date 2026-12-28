@@ -62,10 +62,34 @@ internal object HostComposeChromeHooks {
     fun install(environment: HookEnvironment, family: String, points: Map<String, HookPoint>,
         glass: Boolean, touchGlow: Boolean, appearance: HostChromeAppearance,
         bottom: HostBottomBarFxConfig? = null, onObserved: () -> Unit, onApplied: () -> Unit, onError: (Throwable) -> Unit,
-        semanticsPoint: HomeChromeSemanticsPoint? = null): Boolean {
-        // Auto-hide is wired to legacy View bars and RecyclerView feeds only. Do not register
-        // a no-op Compose painter for auto-hide-only installs or report that path as applied.
-        if (!glass && !touchGlow) return false
+        semanticsPoint: HomeChromeSemanticsPoint? = null, autoHide: Boolean = false): Boolean {
+        // Auto-hide-only khome installs use a lifecycle bridge, not a no-op visual painter.
+        // The bridge resolves the selected page's native vertical feed on pre-draw.
+        if (!glass && !touchGlow) {
+            if (!autoHide || family != "top") return false
+            val loader = environment.classLoader ?: return false
+            val resolved = HomeChromeComposeLocator.resolve(loader, points)
+            val point = resolved[family] ?: return false
+            val method = HomeChromeComposeLocator.method(loader, point) ?: return false
+            val composerIndex = method.parameterTypes.indexOfFirst { it.name == "androidx.compose.runtime.Composer" }
+            if (composerIndex < 0) return false
+            val viewAccess = CommentComposeViewAccess.resolve(loader) ?: return false
+            return runCatching {
+                environment.registrar.exact("host_chrome.compose.auto_hide", method.declaringClass,
+                    method.name, *method.parameterTypes) {
+                    after {
+                        if (hasThrowable) return@after
+                        val composer = argOrNull(composerIndex) ?: return@after
+                        runCatching {
+                            val owner = viewAccess.read(composer) ?: return@runCatching
+                            HostKhomeAutoHideBinding.attach(owner)
+                            onObserved()
+                        }.onFailure(onError)
+                    }
+                }
+                true
+            }.onFailure(onError).getOrDefault(false)
+        }
         val loader = environment.classLoader ?: return false
         val resolved = HomeChromeComposeLocator.resolve(loader, points)
         val point = resolved[family] ?: return false
