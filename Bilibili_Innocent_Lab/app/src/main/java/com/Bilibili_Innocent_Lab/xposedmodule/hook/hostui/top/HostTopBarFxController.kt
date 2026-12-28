@@ -105,6 +105,23 @@ internal object HostTopBarFxController {
         if (!topBarDock.isAttachedToWindow || topBarDock.width <= 0 || topBarDock.height <= 0) return false
         if (!config.liquidGlass) {
             if (config.touchGlow) HostTouchGlowBinding.attach(topBarDock)
+            if (config.autoHide) {
+                val observer = root.viewTreeObserver
+                val listener = ViewTreeObserver.OnPreDrawListener {
+                    if (root.isAttachedToWindow) {
+                        HostChromeAutoHideBinding.attachScrollSource(pageActions.visibleList())
+                    }
+                    true
+                }
+                if (observer.isAlive) observer.addOnPreDrawListener(listener)
+                root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) = Unit
+                    override fun onViewDetachedFromWindow(v: View) {
+                        if (observer.isAlive) observer.removeOnPreDrawListener(listener)
+                        root.removeOnAttachStateChangeListener(this)
+                    }
+                })
+            }
             attachedRoots.add(root)
             return true
         }
