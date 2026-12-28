@@ -141,16 +141,16 @@ internal class MinePageMotionFeatureInstaller : FeatureInstaller {
                 val left = if (parent != null) view.left - parent.scrollX else view.left
                 val top = if (parent != null) view.top - parent.scrollY else view.top
                 val children = (view as? ViewGroup)?.childCount ?: 0
-                lines += "d=\$depth \${view.javaClass.name} id=\$idName " +
-                    "xy=\$left,\$top size=\${view.width}x\${view.height} " +
-                    "scroll=\${view.scrollY} children=\$children " +
-                    "canScroll=\${view.canScrollVertically(-1)}/\${view.canScrollVertically(1)}"
+                lines += "d=$depth ${view.javaClass.name} id=$idName " +
+                    "xy=$left,$top size=${view.width}x${view.height} " +
+                    "scroll=${view.scrollY} children=$children " +
+                    "canScroll=${view.canScrollVertically(-1)}/${view.canScrollVertically(1)}"
                 if (depth < MAX_INSPECTED_DEPTH && view is ViewGroup) {
                     for (index in 0 until view.childCount) queue.add(Node(view.getChildAt(index), depth + 1))
                 }
             }
             runCatching {
-                logInfo("mine_page_structure", "[BIL] mine_page_structure nodes=\${lines.size}\n" + lines.joinToString("\n"))
+                logInfo("mine_page_structure", "[BIL] mine_page_structure nodes=${lines.size}\n" + lines.joinToString("\n"))
             }
         }
 
