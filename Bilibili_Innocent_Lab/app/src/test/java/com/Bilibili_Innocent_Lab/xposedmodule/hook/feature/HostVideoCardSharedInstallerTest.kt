@@ -32,7 +32,8 @@ class HostVideoCardSharedInstallerTest {
         cards: Boolean,
         background: Boolean,
         recorder: Recorder,
-        spacing: HostHomeCardSpacingSpec = HostHomeCardSpacingSpec()
+        spacing: HostHomeCardSpacingSpec = HostHomeCardSpacingSpec(),
+        cardSizePercent: Int = 100
     ): List<FeatureInstallRecord> {
         val baseLoader = javaClass.classLoader!!
         val loader = object : ClassLoader(baseLoader) {
@@ -54,7 +55,8 @@ class HostVideoCardSharedInstallerTest {
                 cards,
                 -1,
                 HostBackgroundConfig(if (background) HostBackgroundPreset.AURORA else HostBackgroundPreset.OFF),
-                spacing
+                spacing,
+                cardSizePercent = cardSizePercent
             )
         )
     }
@@ -102,6 +104,18 @@ class HostVideoCardSharedInstallerTest {
         )
         assertEquals(FeatureInstallResult.Installed(4), spacingRecords[0].result)
         assertEquals(FeatureInstallResult.Skipped("disabled"), spacingRecords[1].result)
+    }
+
+    @Test
+    fun `size-only mode installs the real pre-measure hooks without enabling card decoration`() {
+        val recorder = Recorder()
+        val records = install(false, false, recorder, cardSizePercent = 85)
+        assertEquals(
+            setOf("host_video_cards.measure", "host_video_cards.linear_measure", "host_video_cards.bind"),
+            recorder.ids.toSet()
+        )
+        assertEquals(FeatureInstallResult.Installed(3), records[0].result)
+        assertEquals(FeatureInstallResult.Skipped("disabled"), records[1].result)
     }
 
     @Test
