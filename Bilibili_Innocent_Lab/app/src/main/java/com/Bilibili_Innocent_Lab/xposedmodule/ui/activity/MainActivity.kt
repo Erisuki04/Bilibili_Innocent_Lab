@@ -693,6 +693,7 @@ class MainActivity : SkinnedActivity() {
     internal var freeCopyAutoLight = false
     internal var refreshCopyAppearanceOptions: () -> Unit = {}
     internal var hostBottomBarLiquidGlass = false
+    internal var hostBottomBarSizePercent = 100
     internal var hostBottomBarGlassAppearance = com.Bilibili_Innocent_Lab.xposedmodule.settings.appearance.HostChromeAppearance()
     internal var hostBottomBarTouchGlow = false
     internal var hostVideoCards = false
@@ -4101,6 +4102,7 @@ class MainActivity : SkinnedActivity() {
         blockTeenagersModePrompt = uiSettings.bool(FeaturePreferences.BLOCK_TEENAGERS_MODE_PROMPT)
         purifySplashAds = uiSettings.bool(FeaturePreferences.PURIFY_SPLASH_ADS)
         hostBottomBarLiquidGlass = uiSettings.bool(FeaturePreferences.HOST_BOTTOM_BAR_LIQUID_GLASS)
+        hostBottomBarSizePercent = uiSettings.int(FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT).coerceIn(80, 120)
         hostBottomBarGlassAppearance = com.Bilibili_Innocent_Lab.xposedmodule.settings.appearance.HostChromeAppearance.read(
             uiSettings.string(FeaturePreferences.HOST_BOTTOM_BAR_GLASS_MATERIAL),
             uiSettings.string(FeaturePreferences.HOST_BOTTOM_BAR_GLASS_RENDERER),
