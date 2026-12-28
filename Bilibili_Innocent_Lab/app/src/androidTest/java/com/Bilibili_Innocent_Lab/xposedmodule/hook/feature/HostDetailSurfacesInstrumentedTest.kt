@@ -48,11 +48,6 @@ class HostDetailSurfacesInstrumentedTest {
         val divider = View(context).apply { id = TestR.id.shadow_dig; setBackgroundColor(Color.GRAY) }
         val body = FrameLayout(context).apply { id = TestR.id.pager; setBackgroundColor(Color.WHITE) }
         val introduction = FrameLayout(context)
-        val bodyText = TextView(context).apply {
-            text = "详情正文"
-            textSize = 16f
-            setPadding(2, 8, 3, 12)
-        }
         val input = View(context).apply { id = TestR.id.fake_input_layout; setBackgroundColor(Color.WHITE) }
         val title = TextView(activity).apply { text = "简介 / 评论"; setTextColor(Color.RED) }
         val playlist = FrameLayout(context).apply { id = TestR.id.playlist_container }
@@ -64,7 +59,6 @@ class HostDetailSurfacesInstrumentedTest {
             root.addView(divider, FrameLayout.LayoutParams(-1, 1).apply { topMargin = 79 })
             root.addView(title, FrameLayout.LayoutParams(-1, 80))
             body.addView(introduction, FrameLayout.LayoutParams(-1, -1))
-            introduction.addView(bodyText, FrameLayout.LayoutParams(-1, 48).apply { topMargin = 16 })
             introduction.addView(input, FrameLayout.LayoutParams(-1, 40).apply { topMargin = 520 })
             playlist.addView(playlistBody, FrameLayout.LayoutParams(-1, -1))
             root.addView(playlist, FrameLayout.LayoutParams(-1, 400).apply { topMargin = 240 })
@@ -107,22 +101,11 @@ class HostDetailSurfacesInstrumentedTest {
                     View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY))
                 window.layout(0, 0, 320, 640)
                 panel.layout()
-                val originalBodyTextSize = panel.bodyText.textSize
-                val originalBodyTextPadding = listOf(panel.bodyText.paddingLeft, panel.bodyText.paddingTop,
-                    panel.bodyText.paddingRight, panel.bodyText.paddingBottom)
-                val originalBodyTextTopMargin = (panel.bodyText.layoutParams as ViewGroup.MarginLayoutParams).topMargin
-                val controller = HostBackgroundController(
-                    HostBackgroundConfig(HostBackgroundPreset.NEBULA, detailTextSizePercent = 125, detailSpacingPercent = 75),
-                    { throw it }
-                )
+                val controller = HostBackgroundController(HostBackgroundConfig(HostBackgroundPreset.NEBULA), { throw it })
                 val pages = HostBackgroundPages(controller, HostVideoCardHostAccess(activity.classLoader)) { throw it }
                 try {
                     pages.attach(window, HostBackgroundPagePolicy.Kind.NATIVE)
                     repeat(3) { window.viewTreeObserver.dispatchOnGlobalLayout(); window.viewTreeObserver.dispatchOnPreDraw() }
-                    assertEquals(originalBodyTextSize * 1.25f, panel.bodyText.textSize, 0.5f)
-                    assertEquals(6, panel.bodyText.paddingTop)
-                    assertEquals(9, panel.bodyText.paddingBottom)
-                    assertEquals(12, (panel.bodyText.layoutParams as ViewGroup.MarginLayoutParams).topMargin)
                     assertSame(originalWindow, window.background)
                     assertSame(originalMedia, media.background)
                     assertTrue(panel.root.background is HostBackgroundDrawable)
@@ -150,14 +133,7 @@ class HostDetailSurfacesInstrumentedTest {
                         panel.header.paddingRight, panel.header.paddingBottom))
                     pages.attach(panel.introduction, HostBackgroundPagePolicy.Kind.PAGE)
                     assertSame(panel.root, HostBackgroundPages.sharedWallpaperOwner(panel.introduction))
-                } finally {
-                    decor.removeView(window)
-                    assertEquals(originalBodyTextSize, panel.bodyText.textSize, 0.5f)
-                    assertEquals(originalBodyTextPadding, listOf(panel.bodyText.paddingLeft, panel.bodyText.paddingTop,
-                        panel.bodyText.paddingRight, panel.bodyText.paddingBottom))
-                    assertEquals(originalBodyTextTopMargin,
-                        (panel.bodyText.layoutParams as ViewGroup.MarginLayoutParams).topMargin)
-                }
+                } finally { decor.removeView(window) }
             }
         }
     }

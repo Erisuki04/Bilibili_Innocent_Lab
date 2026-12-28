@@ -22,7 +22,7 @@ import com.Bilibili_Innocent_Lab.xposedmodule.settings.backup.specs.SystemAndAge
 internal object SettingsCatalog {
     const val PRODUCT_ID = "bilibili-innocent-lab.settings"
     const val SCOPE_ID = "core-user-settings"
-    const val CATALOG_VERSION = 105
+    const val CATALOG_VERSION = 104
     private val LOGICAL_ID_PATTERN = Regex("[a-z0-9][a-z0-9._-]{0,127}")
     const val ID_PLAYER_LANDSCAPE_ELEMENTS_ENABLED = "player.landscape_elements.enabled"
     const val ID_PLAYER_LANDSCAPE_ELEMENTS_HIDDEN = "player.landscape_elements.hidden"
@@ -188,7 +188,7 @@ internal object SettingsCatalog {
     val byStorageKey: Map<String, SettingSpec> = specs.associateBy(SettingSpec::storageKey)
 
     init {
-        check(specs.size == 320) { "Expected 320 catalog settings, found ${specs.size}" }
+        check(specs.size == 318) { "Expected 318 catalog settings, found ${specs.size}" }
         check(byId.size == specs.size) { "Duplicate logical setting id" }
         check(byStorageKey.size == specs.size) {
             "Duplicate settings storage key"

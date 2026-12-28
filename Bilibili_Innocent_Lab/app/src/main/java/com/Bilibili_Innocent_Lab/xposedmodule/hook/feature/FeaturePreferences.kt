@@ -248,8 +248,6 @@ internal object FeaturePreferences {
     const val HOST_BACKGROUND_SATURATION = "host_background_saturation"
     const val HOST_BACKGROUND_VEIL = "host_background_veil"
     const val HOST_BACKGROUND_ASSET = "host_background_asset"
-    const val HOST_DETAIL_TEXT_SIZE_PERCENT = "host_detail_text_size_percent"
-    const val HOST_DETAIL_SPACING_PERCENT = "host_detail_spacing_percent"
     const val HOST_TOP_BAR_LIQUID_GLASS = "host_top_bar_liquid_glass"
     const val HOST_TOP_BAR_GLASS_MATERIAL = "host_top_bar_glass_material"
     const val HOST_TOP_BAR_GLASS_RENDERER = "host_top_bar_glass_renderer"

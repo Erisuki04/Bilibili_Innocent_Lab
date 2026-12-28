@@ -529,11 +529,6 @@ internal object ReleaseHighlightsCatalog {
     ), automatic = false), ReleaseHighlightsBatch(65, listOf(
         ReleaseHighlight("host-chrome-auto-hide", HighlightKind.NEW, R.string.host_chrome_auto_hide_tip,
             HighlightDestination("host.chrome.auto_hide.enabled"))
-    ), automatic = false), ReleaseHighlightsBatch(66, listOf(
-        ReleaseHighlight("host-detail-text-size", HighlightKind.NEW, R.string.host_detail_text_size_tip,
-            HighlightDestination("host.detail.text_size_percent")),
-        ReleaseHighlight("host-detail-spacing", HighlightKind.NEW, R.string.host_detail_spacing_tip,
-            HighlightDestination("host.detail.spacing_percent"))
     ), automatic = false))
     val currentRevision: Int get() = batches.maxOf { it.revision }
     val destinations get() = batches.sortedByDescending { it.revision }.flatMap { it.entries }

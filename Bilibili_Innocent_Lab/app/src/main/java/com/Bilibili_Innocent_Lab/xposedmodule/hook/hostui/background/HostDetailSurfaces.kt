@@ -26,12 +26,7 @@ import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
 /** 视频前景和独立评论面板的语义表面。只取样壁纸，不录制播放器、文字或玻璃自身。 */
-internal class HostDetailSurfaces(
-    panel: ViewGroup,
-    private val owned: MutableMap<View, Drawable>,
-    private val textSizePercent: Int = 100,
-    private val spacingPercent: Int = 100
-) {
+internal class HostDetailSurfaces(panel: ViewGroup, private val owned: MutableMap<View, Drawable>) {
     private enum class Role { HEADER, BODY, DIVIDER, INPUT, OVERLAY }
     private class Target(val role: Role) {
         // 存于 WeakHashMap<View, Target>：binding、drawable 与 overlay 均弱持有，避免反向钉住 View 键。
@@ -64,14 +59,6 @@ internal class HostDetailSurfaces(
     private val panel = WeakReference(panel)
     private val targets = WeakHashMap<View, Target>()
     private val recyclerTypes = HostRecyclerTypes(maxDepth = 24)
-    private data class TextStyle(
-        val sizePx: Float, val paddingLeft: Int, val paddingTop: Int,
-        val paddingRight: Int, val paddingBottom: Int,
-        val lineSpacingExtra: Float, val lineSpacingMultiplier: Float,
-        val margins: IntArray?
-    )
-    private val originalTextStyles = WeakHashMap<TextView, TextStyle>()
-    private var bodyTextViews = emptyList<WeakReference<TextView>>()
     private var session: LumenSurfaceSession? = null
     private var dark: Boolean? = null
     private var wallpaper: WeakReference<HostBackgroundDrawable>? = null
@@ -121,19 +108,6 @@ internal class HostDetailSurfaces(
             for (i in 0 until view.childCount) visit(view.getChildAt(i), depth + 1)
         }
         if (!protectedAbove) visit(panel, 0)
-        val bodyTexts = ArrayList<WeakReference<TextView>>()
-        fun collectBodyText(view: View, depth: Int) {
-            if (depth > 24 || HostBackgroundPages.protected(view) || view is ImageView) return
-            if (view is TextView) bodyTexts += WeakReference(view)
-            else if (view is ViewGroup) for (i in 0 until view.childCount) collectBodyText(view.getChildAt(i), depth + 1)
-        }
-        found.filterValues { it == Role.BODY }.keys.forEach { collectBodyText(it, 0) }
-        val nextTextSet = bodyTexts.mapNotNull { it.get() }.toSet()
-        for (ref in bodyTextViews) {
-            val previous = ref.get() ?: continue
-            if (previous !in nextTextSet) originalTextStyles.remove(previous)?.let { restoreTextStyle(previous, it) }
-        }
-        bodyTextViews = bodyTexts
         for (view in targets.keys.toList()) if (view !in found) {
             targets.remove(view)?.close()
             owned.remove(view)
@@ -208,7 +182,6 @@ internal class HostDetailSurfaces(
             if (night && view is ViewGroup) for (ref in target.texts) ref.get()?.let { target.contrast.apply(it, view) }
             else target.contrast.restore()
         }
-        applyDetailTypography()
         val next = panel.background as? HostBackgroundDrawable
         val nextOffset = next?.scrollOffset ?: 0L
         val ready = next?.isRasterReady == true
@@ -242,17 +215,11 @@ internal class HostDetailSurfaces(
             // 磨砂帧完整覆盖底图后再加色罩，避免清晰星点从玻璃下漏出。
             backdropOpacity = 1f,
             sampling = LumenSurfaceSampling(enabled = frosted(role), refractionEnabled = false,
-                // 正文降低一级模糊，保留文字可读性；评论输入栏与标题栏维持更明显的玻璃层次。
-                blurRadiusDp = when (role) { Role.BODY -> 12f; Role.INPUT -> 14f; else -> 16f },
-                softwareBlurRadiusDp = when (role) { Role.BODY -> 8f; else -> 10f },
-                maxSoftwarePixels = 48_000)
+                blurRadiusDp = 16f, softwareBlurRadiusDp = 10f, maxSoftwarePixels = 48_000)
         )
     }
 
-    // 参考 BiliPai 的分层材质：标题、简介/评论正文、评论输入栏和独立浮层分别绑定，
-    // 不对每条评论单独采样，避免列表滚动时产生大量模糊任务。
-    private fun frosted(role: Role) = role == Role.HEADER || role == Role.BODY ||
-        role == Role.INPUT || role == Role.OVERLAY
+    private fun frosted(role: Role) = role == Role.HEADER || role == Role.OVERLAY
 
     fun detach() {
         for (target in targets.values) target.close()
@@ -267,62 +234,7 @@ internal class HostDetailSurfaces(
             target.drawable = null
             target.texts = emptyList()
         }
-        for ((view, style) in originalTextStyles) restoreTextStyle(view, style)
-        originalTextStyles.clear()
-        bodyTextViews = emptyList()
         targets.clear()
-    }
-
-    private fun applyDetailTypography() {
-        val sizeScale = textSizePercent.coerceIn(85, 125) / 100f
-        val spacingScale = spacingPercent.coerceIn(75, 110) / 100f
-        for (ref in bodyTextViews) {
-            val view = ref.get() ?: continue
-            val style = originalTextStyles.getOrPut(view) {
-                val margins = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
-                    intArrayOf(it.leftMargin, it.topMargin, it.rightMargin, it.bottomMargin)
-                }
-                TextStyle(view.textSize, view.paddingLeft, view.paddingTop, view.paddingRight,
-                    view.paddingBottom, view.lineSpacingExtra, view.lineSpacingMultiplier, margins)
-            }
-            val scaledSize = style.sizePx * sizeScale
-            if (kotlin.math.abs(view.textSize - scaledSize) > 0.5f) {
-                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, scaledSize)
-            }
-            val top = (style.paddingTop * spacingScale).toInt()
-            val bottom = (style.paddingBottom * spacingScale).toInt()
-            if (view.paddingTop != top || view.paddingBottom != bottom) {
-                view.setPadding(style.paddingLeft, top, style.paddingRight, bottom)
-            }
-            val nextLineSpacing = style.lineSpacingExtra * spacingScale
-            if (kotlin.math.abs(view.lineSpacingExtra - nextLineSpacing) > 0.1f ||
-                kotlin.math.abs(view.lineSpacingMultiplier - style.lineSpacingMultiplier) > 0.001f) {
-                view.setLineSpacing(nextLineSpacing, style.lineSpacingMultiplier)
-            }
-            val margins = style.margins
-            val params = view.layoutParams as? ViewGroup.MarginLayoutParams
-            if (margins != null && params != null) {
-                val nextTop = (margins[1] * spacingScale).toInt()
-                val nextBottom = (margins[3] * spacingScale).toInt()
-                if (params.topMargin != nextTop || params.bottomMargin != nextBottom) {
-                    params.topMargin = nextTop
-                    params.bottomMargin = nextBottom
-                    view.layoutParams = params
-                }
-            }
-        }
-    }
-
-    private fun restoreTextStyle(view: TextView, style: TextStyle) {
-        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, style.sizePx)
-        view.setPadding(style.paddingLeft, style.paddingTop, style.paddingRight, style.paddingBottom)
-        view.setLineSpacing(style.lineSpacingExtra, style.lineSpacingMultiplier)
-        val margins = style.margins
-        val params = view.layoutParams as? ViewGroup.MarginLayoutParams
-        if (margins != null && params != null) {
-            params.setMargins(margins[0], margins[1], margins[2], margins[3])
-            view.layoutParams = params
-        }
     }
 
     private fun name(view: View) = HostViewResourceNames.name(view)
