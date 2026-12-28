@@ -337,7 +337,7 @@ internal class HostVideoCardStyle(
                 rowDecorations.left - rowDecorations.right
             val allocatedWidth = when {
                 span == 2 -> contentWidth
-                span in 0..1 && grid?.doubleColumnSpan(manager, params) in 0..1 -> contentWidth / 2
+                span in 0..1 && (grid?.doubleColumnSpan(manager, params) == 0 || grid?.doubleColumnSpan(manager, params) == 1) -> contentWidth / 2
                 else -> 0
             }
             val inset = HostVideoCardStyleSpec.horizontalInset(allocatedWidth, sizePercent)
