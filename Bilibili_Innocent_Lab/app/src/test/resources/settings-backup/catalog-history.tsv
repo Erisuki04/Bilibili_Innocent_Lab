@@ -304,9 +304,11 @@ comments.promo_filter.enabled	99
 comments.auto_expand.enabled	100
 live.offline_auto_redirect.blocked	100
 video.detail.auto_expand.enabled	100
+host.bottom_bar.size_percent	101
 player.super_resolution.enabled	101
 player.super_resolution.mode	101
 player.super_resolution.quality	101
+host.video_cards.size_percent	102
 host_perf.chronos.enabled	102
 host_perf.idle_render.enabled	102
 host_perf.lazy_process.enabled	102
