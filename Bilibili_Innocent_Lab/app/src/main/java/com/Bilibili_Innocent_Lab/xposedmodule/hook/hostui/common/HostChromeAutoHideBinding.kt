@@ -1,0 +1,141 @@
+// Copyright (c) 2026 jichuo1
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common
+
+import android.os.Looper
+import android.view.View
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
+/**
+ * Binds the scroll policy to the actual legacy home chrome views.
+ *
+ * The registry is keyed by the activity decor root so top and bottom bars, which are
+ * discovered by separate installers, share one hysteresis state. Both keys and targets
+ * are weakly held: a destroyed home page must not be retained by the hook process.
+ *
+ * Call [onScroll] from the host RecyclerView's post-scroll callback on the main thread.
+ */
+internal object HostChromeAutoHideBinding {
+    private const val ANIMATION_DURATION_MS = 180L
+
+    private data class Target(
+        val view: WeakReference<View>,
+        val direction: Float,
+        val baseTranslationY: Float,
+        val baseAlpha: Float
+    ) {
+        fun distance(): Float {
+            val target = view.get() ?: return 0f
+            return target.height.takeIf { it > 0 }?.toFloat()
+                ?: target.measuredHeight.takeIf { it > 0 }?.toFloat()
+                ?: 1f
+        }
+    }
+
+    private class State {
+        val policy = HostChromeAutoHidePolicy()
+        var topBar: Target? = null
+        var searchRow: Target? = null
+        var bottomBar: Target? = null
+    }
+
+    private val states = WeakHashMap<View, State>()
+
+    @Synchronized
+    fun attachTop(root: View, topBar: View, searchRow: View? = null) {
+        val state = stateFor(root)
+        state.topBar = target(topBar, direction = -1f)
+        // A child already moves with its parent. Registering it separately would double
+        // its translation and make the search row drift away from the tab dock.
+        state.searchRow = searchRow
+            ?.takeUnless { isDescendantOf(it, topBar) }
+            ?.let { target(it, direction = -1f) }
+    }
+
+    @Synchronized
+    fun attachBottom(bottomBar: View) {
+        stateFor(bottomBar.rootView).bottomBar = target(bottomBar, direction = 1f)
+    }
+
+    fun onScroll(list: View, dy: Int) {
+        if (Looper.myLooper() != Looper.getMainLooper()) return
+        val root = list.rootView
+        val transition = synchronized(this) {
+            states[root]?.let { state ->
+                state.policy.onScroll(dy, atTop = !list.canScrollVertically(-1))?.let { state to it }
+            }
+        } ?: return
+        applyVisibility(transition.first, transition.second)
+    }
+
+    @Synchronized
+    fun reset(root: View) {
+        val state = states[root.rootView] ?: return
+        state.policy.reset()
+        listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach {
+            show(it)
+        }
+    }
+
+    private fun stateFor(root: View): State =
+        states.getOrPut(root.rootView) { State() }
+
+    private fun target(view: View, direction: Float) = Target(
+        view = WeakReference(view),
+        direction = direction,
+        baseTranslationY = view.translationY,
+        baseAlpha = view.alpha
+    )
+
+    private fun applyVisibility(state: State, visibility: HostChromeAutoHidePolicy.Visibility) {
+        listOfNotNull(state.topBar, state.searchRow, state.bottomBar).forEach { target ->
+            when (visibility) {
+                HostChromeAutoHidePolicy.Visibility.HIDDEN -> hide(target)
+                HostChromeAutoHidePolicy.Visibility.SHOWN -> show(target)
+            }
+        }
+    }
+
+    private fun hide(target: Target) {
+        val view = target.view.get() ?: return
+        val destination = target.baseTranslationY + target.direction * target.distance()
+        view.animate().cancel()
+        view.animate()
+            .translationY(destination)
+            .alpha(0f)
+            .setDuration(ANIMATION_DURATION_MS)
+            .withEndAction {
+                val root = view.rootView
+                val stillHidden = synchronized(this) {
+                    states[root]?.policy?.visibility == HostChromeAutoHidePolicy.Visibility.HIDDEN
+                }
+                if (stillHidden) view.visibility = View.INVISIBLE
+            }
+    }
+
+    private fun show(target: Target) {
+        val view = target.view.get() ?: return
+        val wasHidden = view.visibility != View.VISIBLE
+        view.animate().cancel()
+        if (wasHidden) {
+            view.visibility = View.VISIBLE
+            view.translationY = target.baseTranslationY + target.direction * target.distance()
+            view.alpha = 0f
+        }
+        view.animate()
+            .translationY(target.baseTranslationY)
+            .alpha(target.baseAlpha)
+            .setDuration(ANIMATION_DURATION_MS)
+    }
+
+    private fun isDescendantOf(candidate: View, ancestor: View): Boolean {
+        var current = candidate.parent
+        while (current is View) {
+            if (current === ancestor) return true
+            current = current.parent
+        }
+        return false
+    }
+}
