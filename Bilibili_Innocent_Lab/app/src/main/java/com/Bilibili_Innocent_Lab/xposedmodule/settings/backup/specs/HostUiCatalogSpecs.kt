@@ -44,6 +44,14 @@ internal object HostUiCatalogSpecs {
             default = false,
             introducedCatalogVersion = 39
         ),
+        intSpec(
+            "host.bottom_bar.size_percent",
+            FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT,
+            R.string.host_bottom_bar_size,
+            default = 100,
+            range = 80..120,
+            introducedCatalogVersion = 101
+        ),
         textSpec(
             "host.background.preset",
             FeaturePreferences.HOST_BACKGROUND_PRESET,
