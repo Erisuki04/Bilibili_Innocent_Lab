@@ -21,7 +21,7 @@ class DiagnosticCapabilityCatalogTest {
             "Server MAX_FEATURES hard cap is 256; found ${DiagnosticCapabilityCatalog.leafIds.size}",
             DiagnosticCapabilityCatalog.leafIds.size <= 256
         )
-        assertEquals(253, DiagnosticCapabilityCatalog.leafIds.size)
+        assertEquals(255, DiagnosticCapabilityCatalog.leafIds.size)
         val added = DiagnosticCapabilityCatalog.definitions.filter { it.introducedCatalogVersion == 60 }
         assertEquals(setOf("host_chrome_auto_hide"), added.map { it.id }.toSet())
         val capability = added.single()
@@ -34,13 +34,30 @@ class DiagnosticCapabilityCatalogTest {
         assertFalse(descriptor!!.runtimeEvidenceExpected)
     }
 
+    fun `v61 detail typography capabilities map both settings without invented runtime evidence`() {
+        assertEquals(255, DiagnosticCapabilityCatalog.leafIds.size)
+        val added = DiagnosticCapabilityCatalog.definitions.filter { it.introducedCatalogVersion == 61 }
+        assertEquals(setOf("host_detail_text_size", "host_detail_spacing"), added.map { it.id }.toSet())
+        assertTrue(added.all { it.parentId == "host_detail_appearance" })
+        assertEquals(
+            setOf("host.detail.text_size_percent", "host.detail.spacing_percent"),
+            added.flatMap { it.settingIds }.toSet()
+        )
+        added.forEach { capability ->
+            assertEquals(0, DiagnosticCapabilityCatalog.runtimeSupport(capability.id))
+            val descriptor = requireNotNull(DiagnosticFeatureRegistry.descriptorOrNull(capability.id))
+            assertEquals(DiagnosticFeatureCategory.PLAYER_AND_DETAIL, descriptor.category)
+            assertTrue(!descriptor.runtimeEvidenceExpected)
+        }
+    }
+
     fun `v59 player auto hdr leaf covers all three settings without invented runtime evidence`() {
         assertTrue(DiagnosticCapabilityCatalog.VERSION >= 59)
         assertTrue(
             "Server MAX_FEATURES hard cap is 256; found ${DiagnosticCapabilityCatalog.leafIds.size}",
             DiagnosticCapabilityCatalog.leafIds.size <= 256
         )
-        assertEquals(253, DiagnosticCapabilityCatalog.leafIds.size)
+        assertEquals(255, DiagnosticCapabilityCatalog.leafIds.size)
         val added = DiagnosticCapabilityCatalog.definitions.filter { it.introducedCatalogVersion == 59 }
         assertEquals(setOf("player_auto_hdr"), added.map { it.id }.toSet())
         val leaf = added.single()
@@ -526,6 +543,7 @@ class DiagnosticCapabilityCatalogTest {
         assertEquals(4, toolbar.size)
         toolbar.forEach { assertEquals(2, DiagnosticCapabilityCatalog.runtimeSupport(it.id)) }
         runIsolated { s -> s.`v60 home chrome auto hide maps to the existing home chrome group without invented runtime evidence`() }
+        runIsolated { s -> s.`v61 detail typography capabilities map both settings without invented runtime evidence`() }
         runIsolated { s -> s.`v59 player auto hdr leaf covers all three settings without invented runtime evidence`() }
         runIsolated { s -> s.`v58 host perf capabilities are four independent self-parent leaves within server budget`() }
         runIsolated { s -> s.`v57 player super resolution leaf covers all three settings without invented runtime evidence`() }
