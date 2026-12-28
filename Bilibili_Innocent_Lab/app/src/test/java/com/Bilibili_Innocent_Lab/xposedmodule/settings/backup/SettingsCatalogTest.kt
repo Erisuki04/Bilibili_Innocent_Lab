@@ -39,13 +39,13 @@ class SettingsCatalogTest {
     @Test
     fun `current catalog satisfies global schema security and normalization invariants`() {
         assertEquals(103, SettingsCatalog.CATALOG_VERSION)
-        assertEquals(316, SettingsCatalog.specs.size)
-        assertEquals(316, SettingsCatalog.specs.map { it.id }.distinct().size)
-        assertEquals(316, SettingsCatalog.specs.map { it.storageKey }.distinct().size)
-        assertEquals(310, SettingsCatalog.specs.count { it.restorePolicy == RestorePolicy.AUTOMATIC })
+        assertEquals(317, SettingsCatalog.specs.size)
+        assertEquals(317, SettingsCatalog.specs.map { it.id }.distinct().size)
+        assertEquals(317, SettingsCatalog.specs.map { it.storageKey }.distinct().size)
+        assertEquals(311, SettingsCatalog.specs.count { it.restorePolicy == RestorePolicy.AUTOMATIC })
         assertEquals(6, SettingsCatalog.specs.count { it.restorePolicy == RestorePolicy.MANUAL })
         assertEquals(198, SettingsCatalog.specs.count { it.type == SettingValueType.BOOLEAN })
-        assertEquals(26, SettingsCatalog.specs.count { it.type == SettingValueType.INTEGER })
+        assertEquals(27, SettingsCatalog.specs.count { it.type == SettingValueType.INTEGER })
         assertEquals(92, SettingsCatalog.specs.count { it.type == SettingValueType.STRING })
         assertTrue(SettingsCatalog.specs.all { it.accepts(it.defaultValue) })
         assertTrue(SettingsCatalog.specs.all { it.id.matches(Regex("[a-z0-9][a-z0-9._-]{0,127}")) })
@@ -261,7 +261,8 @@ class SettingsCatalogTest {
             setOf(
                 SettingsCatalog.ID_PLAYER_SUPER_RESOLUTION,
                 SettingsCatalog.ID_PLAYER_SUPER_RESOLUTION_QUALITY,
-                SettingsCatalog.ID_PLAYER_SUPER_RESOLUTION_MODE
+                SettingsCatalog.ID_PLAYER_SUPER_RESOLUTION_MODE,
+                "host.bottom_bar.size_percent"
             ),
             added101.keys
         )
@@ -288,6 +289,15 @@ class SettingsCatalogTest {
         assertEquals(SettingValue.Text("auto"), srMode.normalizeForBackup(SettingValue.Text("invalid")))
         assertTrue(ImportEffect.RESTART_BILIBILI in srMode.effects)
 
+        val bottomBarSize = added101.getValue("host.bottom_bar.size_percent")
+        assertEquals(FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT, bottomBarSize.storageKey)
+        assertEquals(SettingValue.IntValue(100), bottomBarSize.defaultValue)
+        assertTrue(bottomBarSize.accepts(SettingValue.IntValue(80)))
+        assertTrue(bottomBarSize.accepts(SettingValue.IntValue(120)))
+        assertFalse(bottomBarSize.accepts(SettingValue.IntValue(79)))
+        assertFalse(bottomBarSize.accepts(SettingValue.IntValue(121)))
+        assertTrue(ImportEffect.RESTART_BILIBILI in bottomBarSize.effects)
+
         val added102 = SettingsCatalog.specs.filter { it.introducedCatalogVersion == 102 }.associateBy { it.id }
         val expectedHostPerf = mapOf(
             SettingsCatalog.ID_HOST_PERF_IDLE_RENDER to FeaturePreferences.HOST_PERF_IDLE_RENDER,
@@ -295,7 +305,7 @@ class SettingsCatalogTest {
             SettingsCatalog.ID_HOST_PERF_LAZY_PROCESS to FeaturePreferences.HOST_PERF_LAZY_PROCESS,
             SettingsCatalog.ID_HOST_PERF_RUNTIME_TRIM to FeaturePreferences.HOST_PERF_RUNTIME_TRIM
         )
-        assertEquals(expectedHostPerf.keys, added102.keys)
+        assertEquals(expectedHostPerf.keys + "host.video_cards.size_percent", added102.keys)
         expectedHostPerf.forEach { (id, storageKey) ->
             val spec = added102.getValue(id)
             assertEquals(storageKey, spec.storageKey)
@@ -303,6 +313,14 @@ class SettingsCatalogTest {
             assertEquals(RestorePolicy.AUTOMATIC, spec.restorePolicy)
             assertTrue(ImportEffect.RESTART_BILIBILI in spec.effects)
         }
+        val videoCardSize = added102.getValue("host.video_cards.size_percent")
+        assertEquals(FeaturePreferences.HOST_VIDEO_CARD_SIZE_PERCENT, videoCardSize.storageKey)
+        assertEquals(SettingValue.IntValue(100), videoCardSize.defaultValue)
+        assertTrue(videoCardSize.accepts(SettingValue.IntValue(80)))
+        assertTrue(videoCardSize.accepts(SettingValue.IntValue(100)))
+        assertFalse(videoCardSize.accepts(SettingValue.IntValue(79)))
+        assertFalse(videoCardSize.accepts(SettingValue.IntValue(101)))
+        assertTrue(ImportEffect.RESTART_BILIBILI in videoCardSize.effects)
 
         val added103 = SettingsCatalog.specs.filter { it.introducedCatalogVersion == 103 }.associateBy { it.id }
         assertEquals(
