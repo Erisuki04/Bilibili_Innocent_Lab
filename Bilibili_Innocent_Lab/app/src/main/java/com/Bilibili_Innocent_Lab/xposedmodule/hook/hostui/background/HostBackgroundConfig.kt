@@ -19,11 +19,13 @@ internal data class HostBackgroundConfig(
     val blur: Int = 16,
     val saturation: Int = 85,
     val veil: Int = 35,
-    val asset: String = ""
+    val asset: String = "",
+    val detailTextSizePercent: Int = 100,
+    val detailSpacingPercent: Int = 100
 ) {
     val enabled get() = preset != HostBackgroundPreset.OFF
     fun normalized() = copy(blur = blur.coerceIn(0, 60), saturation = saturation.coerceIn(0, 200),
-        veil = veil.coerceIn(0, 90), asset = asset.takeIf(::validAsset).orEmpty())
+        veil = veil.coerceIn(0, 90), asset = asset.takeIf(::validAsset).orEmpty(),\n        detailTextSizePercent = detailTextSizePercent.coerceIn(85, 125),\n        detailSpacingPercent = detailSpacingPercent.coerceIn(75, 110))
 
     companion object {
         fun validAsset(value: String) = value.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))

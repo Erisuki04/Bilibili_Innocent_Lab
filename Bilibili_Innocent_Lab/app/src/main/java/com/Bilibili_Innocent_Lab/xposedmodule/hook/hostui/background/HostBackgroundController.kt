@@ -35,6 +35,8 @@ internal class HostBackgroundController(private val config: HostBackgroundConfig
     private var loadErrorReported = false
     private var applied = false
     val requiresNight: Boolean get() = config.preset.isCelestial
+    val detailTextSizePercent: Int get() = config.detailTextSizePercent
+    val detailSpacingPercent: Int get() = config.detailSpacingPercent
 
     init {
         synchronized(controllerLock) { liveControllers[this] = Unit }

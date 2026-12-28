@@ -84,6 +84,22 @@ internal object HostUiCatalogSpecs {
             range = 0..90,
             introducedCatalogVersion = 49
         ),
+        intSpec(
+            "host.detail.text_size_percent",
+            FeaturePreferences.HOST_DETAIL_TEXT_SIZE_PERCENT,
+            R.string.host_video_card_size,
+            default = 100,
+            range = 85..125,
+            introducedCatalogVersion = 105
+        ),
+        intSpec(
+            "host.detail.spacing_percent",
+            FeaturePreferences.HOST_DETAIL_SPACING_PERCENT,
+            R.string.host_video_card_size,
+            default = 100,
+            range = 75..110,
+            introducedCatalogVersion = 105
+        ),
         // 图片仍在本机私有存储，资产引用只随 Hook 快照发布，不跨设备自动恢复。
         SettingSpec(
             "host.background.asset",
