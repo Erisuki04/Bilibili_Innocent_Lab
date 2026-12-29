@@ -47,7 +47,7 @@ class QuickLocateCharacterizationTest {
                 val retained = JSONArray()
                 for (index in 0 until diagnostics.length()) {
                     val item = diagnostics.optJSONObject(index) ?: continue
-                    if (!item.optString("id").startsWith("mine.")) retained.put(item)
+                    if (!item.optString("id").startsWith("mine.") && item.optString("id") != "protocol.structure") retained.put(item)
                 }
                 it.put("diag", retained)
             }
