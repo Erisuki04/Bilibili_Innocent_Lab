@@ -675,7 +675,6 @@ internal class HostBottomBarDockLayer(
             detachObservers()
             container?.viewTreeObserver?.takeIf { it.isAlive }?.let { observer ->
                 observer.addOnPreDrawListener(preDrawListener)
-                observer.addOnGlobalLayoutListener(heroLayoutListener)
                 attachedObserver = WeakReference(observer)
             }
             backdrop?.attach(tabHost)
