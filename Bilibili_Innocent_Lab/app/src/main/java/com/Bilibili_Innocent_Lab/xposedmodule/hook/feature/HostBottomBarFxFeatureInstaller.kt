@@ -26,7 +26,6 @@ internal class HostBottomBarFxFeatureInstaller(
     private val appearance: HostChromeAppearance = HostChromeAppearance(renderer = HostGlassRenderer.SOFTWARE),
     chromePoints: Map<String, HookPoint> = emptyMap(),
     semanticsPoint: HomeChromeSemanticsPoint? = null,
-    private val mineGarbDim: Boolean = true,
     private val badgeAccent: Boolean = false,
     private val sizePercent: Int = 100,
     private val autoHide: Boolean = false
@@ -67,7 +66,7 @@ internal class HostBottomBarFxFeatureInstaller(
             }
         }
         val config = HostBottomBarFxConfig(liquidGlass, touchGlow, liquidGlass && compact, liquidGlass && iconOnly, appearance,
-            mineGarbDim = mineGarbDim, badgeAccent = liquidGlass && badgeAccent, sizePercent = sizePercent,
+            badgeAccent = liquidGlass && badgeAccent, sizePercent = sizePercent,
             autoHide = autoHide)
         fun attach(host: ViewGroup) {
             observed()
