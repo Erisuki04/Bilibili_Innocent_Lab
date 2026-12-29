@@ -547,9 +547,6 @@ class MainActivity : SkinnedActivity() {
     internal var removeStoryTv = false
     internal var removeStoryVariety = false
     internal var removeStoryMusic = false
-    internal var hideMineVip = false
-    internal var keepMineVipSpace = false
-    private var mineComponentHiddenRules = ""
     /** 每个面各自节流一次查询；四个面的面板可以互不阻塞地打开。仅在主线程读写。 */
     internal val componentSnapshotQueryInFlight = mutableSetOf<String>()
     /**
@@ -748,7 +745,6 @@ class MainActivity : SkinnedActivity() {
     internal var homeRecommendFilterSummaryView: NativeTextView? = null
     internal var homeComponentRulesSummaryView: NativeTextView? = null
     internal var componentPoolRulesSummaryView: NativeTextView? = null
-    internal var mineComponentRulesSummaryView: NativeTextView? = null
     internal var bottomBarRulesSummaryView: NativeTextView? = null
     internal var recommendVideoDurationSummaryView: NativeTextView? = null
     internal var recommendVideoPlayCountSummaryView: NativeTextView? = null
@@ -814,7 +810,6 @@ class MainActivity : SkinnedActivity() {
         PURIFY_HOME(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_home),
         PURIFY_NAVIGATION(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_navigation),
         PURIFY_SEARCH(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_search),
-        PURIFY_MINE(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_mine),
         PURIFY_PLAYBACK(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_playback),
         PURIFY_COMMENTS(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_comments),
         PURIFY_STARTUP(SettingsSearchSection.PURIFICATION_ADVANCED, R.string.advanced_purify_startup),
@@ -2690,17 +2685,6 @@ class MainActivity : SkinnedActivity() {
         val ready: (Int) -> String
     )
 
-    private fun mineStatusText() = PickerStatusText(
-        querying = getString(R.string.custom_mine_component_snapshot_querying),
-        waitingPage = getString(R.string.custom_mine_component_snapshot_waiting_page),
-        unavailable = getString(R.string.custom_mine_component_snapshot_unavailable),
-        invalid = getString(R.string.custom_mine_component_snapshot_invalid),
-        storeFailed = getString(R.string.custom_mine_component_snapshot_store_failed),
-        stale = getString(R.string.custom_mine_component_snapshot_stale),
-        legacy = getString(R.string.custom_mine_component_snapshot_legacy),
-        ready = { count -> getString(R.string.custom_mine_component_snapshot_ready, count) }
-    )
-
     private fun genericStatusText(@StringRes nameRes: Int): PickerStatusText {
         val name = getString(nameRes)
         return PickerStatusText(
@@ -2716,20 +2700,6 @@ class MainActivity : SkinnedActivity() {
             }
         )
     }
-
-    internal fun mineComponentPickerSurface() = ComponentPickerSurface(
-        surface = MineComponentSnapshotCodec.SURFACE_MINE,
-        titleRes = R.string.custom_mine_component_hide_dialog_title,
-        hintRes = R.string.custom_mine_component_hide_hint,
-        labelRes = R.string.custom_mine_component_hide,
-        selectorsKey = FeaturePreferences.MINE_COMPONENT_HIDDEN_SELECTORS,
-        rulesKey = FeaturePreferences.MINE_COMPONENT_HIDDEN_RULES,
-        status = mineStatusText(),
-        currentRules = { mineComponentHiddenRules },
-        onRulesSaved = { mineComponentHiddenRules = it },
-        summaryView = { mineComponentRulesSummaryView },
-        legacyIdsKey = FeaturePreferences.MINE_COMPONENT_HIDDEN_IDS
-    )
 
     internal fun bottomBarPickerSurface() = ComponentPickerSurface(
         surface = MineComponentSnapshotCodec.SURFACE_BOTTOM_BAR,
@@ -3783,7 +3753,6 @@ class MainActivity : SkinnedActivity() {
         homeRecommendFilterEntryView = null
         homeRecommendFilterSummaryView = null
         homeComponentRulesSummaryView = null
-        mineComponentRulesSummaryView = null
         bottomBarRulesSummaryView = null
         recommendVideoDurationSummaryView = null
         recommendVideoPlayCountSummaryView = null
@@ -3955,9 +3924,6 @@ class MainActivity : SkinnedActivity() {
         removeStoryTv = uiSettings.bool(FeaturePreferences.REMOVE_STORY_TV)
         removeStoryVariety = uiSettings.bool(FeaturePreferences.REMOVE_STORY_VARIETY)
         removeStoryMusic = uiSettings.bool(FeaturePreferences.REMOVE_STORY_MUSIC)
-        hideMineVip = uiSettings.bool(FeaturePreferences.HIDE_MINE_VIP)
-        keepMineVipSpace = uiSettings.bool(FeaturePreferences.KEEP_MINE_VIP_SPACE)
-        mineComponentHiddenRules = uiSettings.string(FeaturePreferences.MINE_COMPONENT_HIDDEN_RULES)
         blockAppUpdate = uiSettings.bool(FeaturePreferences.BLOCK_APP_UPDATE)
         blockComponentLibraryDownload = uiSettings.bool(FeaturePreferences.BLOCK_COMPONENT_LIBRARY_DOWNLOAD)
         hideDynamicCityTab = uiSettings.bool(FeaturePreferences.HIDE_DYNAMIC_CITY_TAB)
