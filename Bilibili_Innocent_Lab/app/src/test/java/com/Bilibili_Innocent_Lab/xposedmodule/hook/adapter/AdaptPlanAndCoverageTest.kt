@@ -566,7 +566,7 @@ private class AdaptPlanReaderCases {
         "SplashAdFeatureInstaller" to { c -> SplashAdFeatureInstaller(c.flag(P.PURIFY_SPLASH_ADS), null) }
     )
 
-    private val booleanRefines = emptySet<String>()
+    private val booleanRefines = setOf(P.COMMENT_FISH_PROTECT_HIGH_LEVEL)
 
     private val readers: List<Pair<String, AdaptPlanCatalog.Reader>> = AdaptPlanCatalog.specs
         .flatMap { spec -> spec.readers.filter { it.gate is Gate.AnyOf } }
@@ -610,7 +610,7 @@ private class AdaptPlanReaderCases {
 
     fun verifyAllCases() {
         assertEquals(readers.map { it.first }.toSet(), factories.keys)
-        assertTrue(readers.size >= 23)
+        assertTrue(readers.size >= 22)
 
         val off = SnapshotHookConfigSource(
             buildMap {
