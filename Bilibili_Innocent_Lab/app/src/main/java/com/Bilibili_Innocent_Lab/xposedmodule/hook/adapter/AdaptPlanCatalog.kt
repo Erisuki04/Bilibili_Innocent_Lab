@@ -177,13 +177,14 @@ internal object AdaptPlanner {
     fun build(config: HookConfigSource, specOf: (PointFamily) -> AdaptPlanCatalog.Spec? = AdaptPlanCatalog::spec): AdaptPlan {
         val requesters = linkedMapOf<PointFamily, MutableList<String>>()
         for (f in PointFamily.entries) {
+            if (AdaptPlanCatalog.isRetired(f)) continue
             val s = specOf(f)
             if (s == null) { requesters.getOrPut(f, ::mutableListOf) += "unmapped(fail-open)"; continue }
             s.readers.filter { it.active(config) }.forEach { requesters.getOrPut(f, ::mutableListOf) += it.installer }
         }
         val required = AdaptPlanCatalog.closure(requesters.keys, specOf)
         required.filter { it !in requesters }.forEach { requesters[it] = mutableListOf("dependency") }
-        val always = PointFamily.entries.filterTo(linkedSetOf()) { specOf(it)?.always != false }
+        val always = AdaptPlanCatalog.activeFamilies.filterTo(linkedSetOf()) { specOf(it)?.always != false }
         return AdaptPlan(config.revision, required, AdaptPlanCatalog.closure(always, specOf), requesters)
     }
 
