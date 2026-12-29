@@ -92,6 +92,7 @@ class FeatureHostGuardAndContainmentContractTest {
         }
 
         mapOf(
+            "GuestLibraryHostHooks.kt" to listOf("guest.mine.avatar.click", "guest.mine.sign_in.click"),
             "GuestFollowListPage.kt" to listOf("guest.follow_list.row.click"),
             "GuestNativeFollowListHooks.kt" to listOf(
                 "guest.native_follow_list.row.click",
