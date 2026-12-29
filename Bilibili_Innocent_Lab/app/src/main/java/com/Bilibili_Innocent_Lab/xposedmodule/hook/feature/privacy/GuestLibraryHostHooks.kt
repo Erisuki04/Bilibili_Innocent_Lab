@@ -3,12 +3,8 @@
 
 package com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.privacy
 
-import com.Bilibili_Innocent_Lab.xposedmodule.runtime.HostThreadGuard
 import com.Bilibili_Innocent_Lab.xposedmodule.runtime.ref.isSubclassOf
 import android.app.Activity
-import android.os.Bundle
-import android.view.View
-import android.widget.TextView
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HookEnvironment
 import com.Bilibili_Innocent_Lab.xposedmodule.runtime.KavaMemberLookup as Lookup
 import androidx.core.net.toUri
@@ -42,144 +38,7 @@ internal class GuestLibraryHostHooks(
                 env.logError("guest_library_entry_$name", "[BIL] Local library entry unavailable: $name")
                 env.reportStatus("guest_library_$name", "missing:${it.javaClass.simpleName}")
             }.isSuccess
-        attempt("mine_menu") {
-            val manager = requireNotNull(Lookup.classOrNull(loader, MINE_MANAGER))
-            val item = requireNotNull(Lookup.classOrNull(loader, MINE_ITEM))
-            val uri = requireNotNull(Lookup.fieldOrNull(item, "uri"))
-            require(uri.type == classOf<String>())
-            val needsLogin = requireNotNull(Lookup.fieldOrNull(item, "needLogin")).also {
-                require(it.type == classOf<Int>())
-            }
-            // main2.a.l(Context) marks the local-capable favorites/watch-later menu items as
-            // needLogin=1 before their final routes are selected by MinePageManager providers.
-            env.registrar.exact("guest.library.mine_register", manager, "c", item) {
-                before {
-                    if (!isGuest()) return@before
-                    val target = argOrNull(0) ?: return@before
-                    if (sectionForUri(uri.get(target) as? String) != null) needsLogin.setInt(target, 0)
-                }
-            }
-            val activity = requireNotNull(Lookup.declaredFields(manager, true) {
-                !it.isStatic && it.type isSubclassOf classOf<Activity>()
-            }.singleOrNull())
-            env.registrar.exact("guest.library.mine", manager, "h", item) {
-                before {
-                    if (!isGuest()) return@before
-                    val target = argOrNull(0) ?: return@before
-                    val section = sectionForUri(uri.get(target) as? String) ?: return@before
-                    result = null
-                    val host = instance?.let(activity::get) as? Activity ?: return@before
-                    openNative(host, section)
-                }
-            }
-        }
-        // These verified providers perform the login check inside MinePageManager's redirect
-        // coroutine. Intercept the providers too, including host paths that bypass manager.h().
-        for ((providerName, section) in listOf("b" to "favorites", "r" to "watchLater")) attempt("provider_$section") {
-            val provider = requireNotNull(Lookup.classOrNull(loader,
-                "tv.danmaku.bili.ui.main2.mine.provider.$providerName\$a"))
-            val item = requireNotNull(Lookup.classOrNull(loader, MINE_ITEM))
-            val observed = java.util.concurrent.atomic.AtomicBoolean(false)
-            env.registrar.exact("guest.library.provider.$section.login", provider, "a", item) {
-                before { if (isGuest()) result = false }
-            }
-            env.registrar.exact("guest.library.provider.$section.open", provider, "b", classOf<Activity>(), item) {
-                before {
-                    if (!isGuest()) return@before
-                    result = null
-                    if (observed.compareAndSet(false, true)) runCatching {
-                        env.reportStatus("guest_library_$section", "applied")
-                    }
-                    (argOrNull(0) as? Activity)?.let { openNative(it, section) }
-                }
-            }
-        }
-        val fragment = Lookup.classOrNull(loader, MINE_FRAGMENT)
-        if (fragment != null) attempt("follow_count") {
-            val number = requireNotNull(
-                Lookup.fieldOrNull(fragment, "p0")?.takeIf { !it.isStatic && TextView::class.java.isAssignableFrom(it.type) }
-                    ?: PrivacyStructuralResolver.uniqueField(fragment) {
-                        !it.isStatic && TextView::class.java.isAssignableFrom(it.type)
-                    }
-            )
-            val accountMine = requireNotNull(Lookup.classOrNull(loader, "tv.danmaku.bili.ui.main2.api.AccountMine"))
-            val jrMethod = requireNotNull(
-                Lookup.methodOrNull(fragment, "jr", accountMine, classOf<Boolean>())?.takeIf { !it.isStatic }
-                    ?: PrivacyStructuralResolver.uniqueMethod(fragment) {
-                        !it.isStatic && it.parameterTypes.contentEquals(arrayOf(accountMine, classOf<Boolean>()))
-                    }
-            )
-            val numbers = java.util.Collections.synchronizedMap(java.util.WeakHashMap<TextView, Unit>())
-            fun update(state: LocalVirtualLibrary.Collections) {
-                if (isGuest()) synchronized(numbers) { numbers.keys.toList() }.forEach { it.text = String.format(java.util.Locale.ROOT, "%d", state.follows.size) }
-            }
-            library.observeCollections(::update)
-            fun bind(target: Any?) {
-                if (!isGuest() || target == null) return
-                val view = number.get(target) as? TextView ?: return
-                numbers[view] = Unit
-                library.readCollections(::update)
-            }
-            env.registrar.exact("guest.library.follow_count", fragment, jrMethod.name, *jrMethod.parameterTypes) {
-                after { if (!hasThrowable) bind(instance) }
-            }
-            env.registrar.exact("guest.library.follow_count_resume", fragment, "onResume") {
-                after { if (!hasThrowable) bind(instance) }
-            }
-        }
-        attempt("mine_follow_count") { GuestMineFollowCount(library, isGuest).install(env) }
-        if (fragment != null) {
-            attempt("follow_list") {
-                val getActivity = requireNotNull(Lookup.inheritedMethodOrNull(fragment, "getActivity"))
-                val urMethod = requireNotNull(
-                    Lookup.methodOrNull(fragment, "Ur")?.takeIf { !it.isStatic && it.parameterCount == 0 }
-                )
-                env.registrar.exact("guest.library.follows", fragment, urMethod.name) {
-                    before {
-                        if (!isGuest()) return@before
-                        result = null
-                        val host = instance?.let(getActivity::invoke) as? Activity ?: return@before
-                        openNative(host, "follows")
-                    }
-                }
-            }
-            attempt("mine_header") {
-                env.registrar.exact("guest.library.mine_header", fragment, "onViewCreated", classOf<View>(), classOf<Bundle>()) {
-                    after {
-                        if (!isGuest() || hasThrowable) return@after
-                        val root = argOrNull(0) as? View ?: return@after
-                        bindLocalHeader(root)
-                    }
-                }
-            }
-        }
-        if (fragment != null) attempt("mine_header_update") {
-            val account = requireNotNull(Lookup.classOrNull(loader, "tv.danmaku.bili.ui.main2.api.AccountMine"))
-            val getView = requireNotNull(Lookup.inheritedMethodOrNull(fragment, "getView"))
-            val lrMethod = requireNotNull(
-                Lookup.methodOrNull(fragment, "lr", account)?.takeIf { !it.isStatic }
-                    ?: PrivacyStructuralResolver.uniqueMethod(fragment) {
-                        !it.isStatic && it.parameterTypes.contentEquals(arrayOf(account)) && it.returnType == Void.TYPE
-                    }
-            )
-            // lr(AccountMine) reassigns the avatar/header listeners after account updates.
-            env.registrar.exact("guest.library.mine_header_update", fragment, lrMethod.name, *lrMethod.parameterTypes) {
-                after {
-                    if (!isGuest() || hasThrowable) return@after
-                    (instance?.let(getView::invoke) as? View)?.let(::bindLocalHeader)
-                }
-            }
-        }
         attempt("native_favorite") { GuestNativeFavoriteHooks(library, isGuest).install(env) }
-        // The relation page (an activity up to 8.91, a fragment from 8.92) lists the local follows; the Compose mine page's
-        // 关注 count opens it for a guest. The older hooks, bound to 8.90.2's member names, are only the fallback.
-        if (attempt("follow_page") { followPage.install(env) }) {
-            attempt("mine_follow_entry") { GuestMineFollowEntry(isGuest, followPage).install(env) }
-            env.reportStatus("guest_library_native_follow_list", "skipped-follow-page")
-        } else {
-            env.reportStatus("guest_library_mine_follow_entry", "skipped-no-follow-page")
-            attempt("native_follow_list") { GuestNativeFollowListHooks(library, isGuest).install(env) }
-        }
         attempt("native_history") { history.install(env) }
         attempt("native_watch_later") { GuestNativeWatchLaterHooks(library, isGuest).install(env) }
         attempt("native_watch_later_add") { GuestNativeWatchLaterAddHooks(library, isGuest).install(env) }
@@ -362,36 +221,8 @@ internal class GuestLibraryHostHooks(
         }
     }
 
-    private fun bindLocalHeader(root: View) {
-        // These are verified host resource names; module R cannot reference the host's resource IDs.
-        fun view(name: String): View? = root.findViewById(root.resources.getIdentifier(name, "id", "tv.danmaku.bili"))
-        val strings = GuestLibraryStrings.resolve(root.context)
-        view("mine_user_info_layout")?.setOnLongClickListener {
-            HostThreadGuard.call("guest.mine.header.long_click", false) {
-                if (isGuest()) { library.show(it.context); true } else false
-            }
-        }
-        view("avatar_layout")?.apply {
-            contentDescription = strings.title
-            setOnClickListener { HostThreadGuard.run("guest.mine.avatar.click") { if (isGuest()) library.show(it.context) } }
-        }
-        (view("tv_login") as? TextView)?.apply {
-            // Incognito names the session (tapping explains how to sign in); a plain guest keeps the sign-in prompt.
-            text = if (library.incognito) strings.incognitoTitle else strings.signIn
-            contentDescription = text
-            if (library.incognito) setOnClickListener {
-                HostThreadGuard.run("guest.mine.sign_in.click") {
-                    if (isGuest()) android.app.AlertDialog.Builder(it.context)
-                        .setMessage(strings.exitToSignIn).setPositiveButton(android.R.string.ok, null).show()
-                }
-            }
-        }
-    }
-
     companion object {
-        private const val MINE_MANAGER = "tv.danmaku.bili.ui.main2.mine.MinePageManager"
         private const val MINE_ITEM = "com.bilibili.lib.homepage.mine.MenuGroup\$Item"
-        private const val MINE_FRAGMENT = "tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment"
 
         fun sectionForUri(uri: String?): String? = when (uri?.substringBefore('?')?.trimEnd('/')) {
             "bilibili://main/drawer/history" -> "history"
