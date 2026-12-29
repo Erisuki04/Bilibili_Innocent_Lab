@@ -102,7 +102,7 @@ class AdaptPlanAndCoverageTest {
         assertSame(liveCov, AdaptCoverage.merge(liveCov, null))
         assertNull(AdaptCoverage.merge(null, null))
 
-        val required = plan(PointFamily.FULL_NUMBERS, PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.MINE_VIP)
+        val required = plan(PointFamily.FULL_NUMBERS, PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.TEENAGERS_MODE)
         assertEquals(required.required, AdaptPlanner.missing(null, required))
         assertEquals(required.required, AdaptPlanner.missing(AdaptCoverage.EMPTY, required))
         val partialCov = AdaptCoverage(
@@ -112,7 +112,7 @@ class AdaptPlanAndCoverageTest {
                 PointFamily.STORY_FEED to Attempt.RETRYABLE
             )
         )
-        assertEquals(setOf(PointFamily.MINE_VIP), AdaptPlanner.missing(partialCov, required))
+        assertEquals(setOf(PointFamily.TEENAGERS_MODE), AdaptPlanner.missing(partialCov, required))
         assertEquals(emptySet<PointFamily>(), AdaptPlanner.missing(partialCov, plan(PointFamily.FULL_NUMBERS)))
         assertEquals(emptySet<PointFamily>(), AdaptPlanner.missing(null, plan()))
         val before = AdaptCoverage(mapOf(PointFamily.FULL_NUMBERS to Attempt.FOUND))
@@ -130,7 +130,7 @@ class AdaptPlanAndCoverageTest {
 
         val outcomes = mutableMapOf<PointFamily, Attempt>()
         val outcomeRun = SyncLocatorRun(
-            plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.MINE_VIP, PointFamily.FULL_NUMBERS),
+            plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.TEENAGERS_MODE, PointFamily.FULL_NUMBERS),
             observer = { family, elapsed, outcome ->
                 assertTrue(elapsed >= 0)
                 outcomes[family] = outcome
@@ -138,11 +138,11 @@ class AdaptPlanAndCoverageTest {
         )
         assertEquals("b", outcomeRun.locate(PointFamily.BANNER) { "b" })
         assertNull(outcomeRun.locate<String>(PointFamily.STORY_FEED) { null })
-        assertEquals("", outcomeRun.locate<String>(PointFamily.MINE_VIP, found = { it.isNotEmpty() }) { "" })
+        assertEquals("", outcomeRun.locate<String>(PointFamily.TEENAGERS_MODE, found = { it.isNotEmpty() }) { "" })
         assertNull(outcomeRun.locate<String>(PointFamily.FULL_NUMBERS) { throw IllegalStateException("temporary") })
         assertEquals(Attempt.FOUND, outcomeRun.attemptOf(PointFamily.BANNER))
         assertEquals(Attempt.CONCLUSIVE_MISSING, outcomeRun.attemptOf(PointFamily.STORY_FEED))
-        assertEquals(Attempt.CONCLUSIVE_MISSING, outcomeRun.attemptOf(PointFamily.MINE_VIP))
+        assertEquals(Attempt.CONCLUSIVE_MISSING, outcomeRun.attemptOf(PointFamily.TEENAGERS_MODE))
         assertEquals(Attempt.RETRYABLE, outcomeRun.attemptOf(PointFamily.FULL_NUMBERS))
         assertEquals(outcomeRun.coverage().attempted.associateWith(outcomeRun::attemptOf), outcomes)
         val linkage = SyncLocatorRun(plan(PointFamily.BANNER))
@@ -150,14 +150,14 @@ class AdaptPlanAndCoverageTest {
         assertEquals(Attempt.RETRYABLE, linkage.attemptOf(PointFamily.BANNER))
 
         val timings = LocateTimings()
-        val timingRun = SyncLocatorRun(plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.MINE_VIP), observer = timings)
+        val timingRun = SyncLocatorRun(plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.TEENAGERS_MODE), observer = timings)
         timingRun.locate(PointFamily.BANNER) { "a" }
         timingRun.locate<String>(PointFamily.STORY_FEED) { null }
         assertEquals(2, timings.familyCount)
         assertTrue(timings.totalNanos >= 0)
-        timings.located(PointFamily.MINE_VIP, 9_000_000L, Attempt.FOUND)
+        timings.located(PointFamily.TEENAGERS_MODE, 9_000_000L, Attempt.FOUND)
         assertEquals(3, timings.familyCount)
-        assertTrue(timings.summary(top = 1).contains("slowest=[mine_vip=9000us]"))
+        assertTrue(timings.summary(top = 1).contains("slowest=[teenagers_mode=9000us]"))
         assertTrue(timings.summary().startsWith("families=3/${PointFamily.entries.size}"))
 
         val vmRun = SyncLocatorRun(plan(PointFamily.BANNER))
@@ -173,7 +173,7 @@ class AdaptPlanAndCoverageTest {
         var carryEvaluated = false
         assertEquals("old", carryRun.locateOrCarry(PointFamily.BANNER, "old", prevCov) { carryEvaluated = true; "new" })
         assertFalse(carryEvaluated)
-        assertNull(carryRun.locateOrCarry(PointFamily.MINE_VIP, "stale", prevCov) { "new" })
+        assertNull(carryRun.locateOrCarry(PointFamily.TEENAGERS_MODE, "stale", prevCov) { "new" })
         assertNull(carryRun.locateOrCarry(PointFamily.BANNER, "legacy", null) { "new" })
         assertEquals("fresh", carryRun.locateOrCarry(PointFamily.STORY_FEED, "old", prevCov) { "fresh" })
         assertEquals(Attempt.FOUND, carryRun.attemptOf(PointFamily.STORY_FEED))
@@ -328,7 +328,7 @@ private class AdaptPlanCatalogCases {
         }
 
         assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ENTRY))
-        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_VIP))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.TEENAGERS_MODE))
         assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_COMPONENTS))
         assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ACCOUNT_MINE))
 
@@ -396,8 +396,8 @@ private class AdaptPlanCatalogCases {
         assertEquals(alwaysWithReason.keys, plan(wrongValues).required)
 
         val failOpenPlan = AdaptPlanner.build(SnapshotHookConfigSource(allOff()), specOf = { null })
-        assertEquals(PointFamily.entries.toSet(), failOpenPlan.required)
-        assertEquals(PointFamily.entries.toSet(), failOpenPlan.always)
+        assertEquals(AdaptPlanCatalog.activeFamilies, failOpenPlan.required)
+        assertEquals(AdaptPlanCatalog.activeFamilies, failOpenPlan.always)
         assertEquals(listOf("unmapped(fail-open)"), failOpenPlan.requestedBy(PointFamily.PLAYER_QUALITY))
 
         val source = object : HookConfigSource {
@@ -414,7 +414,7 @@ private class AdaptPlanCatalogCases {
         assertEquals(alwaysWithReason.keys, derivedPlan.required)
 
         val full = AdaptPlan.full(5L)
-        assertEquals(PointFamily.entries.toSet(), full.required)
+        assertEquals(AdaptPlanCatalog.activeFamilies, full.required)
         assertEquals(alwaysWithReason.keys, full.always)
         assertSame(full, full.including(setOf(PointFamily.BLOCK_UPDATE)))
         val minimal = plan(allOff())
