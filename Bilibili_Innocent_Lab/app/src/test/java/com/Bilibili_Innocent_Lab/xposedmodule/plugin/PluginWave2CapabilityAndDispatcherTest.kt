@@ -140,7 +140,11 @@ class PluginWave2CapabilityAndDispatcherTest {
                     tier = PluginTier.SIGNED_CODE,
                     enabled = true,
                     grantedPermissions = setOf(PluginPermission.L2_ADAPT_AND_HOOK),
-                    requires = listOf(PluginCapabilityRequirement("host.mine.components.observe"))
+                    requires = listOf(
+                        PluginCapabilityRequirement("host.mine.components.observe"),
+                        PluginCapabilityRequirement("host.mine.account.observe"),
+                        PluginCapabilityRequirement("host.mine.vip.observe")
+                    )
                 )
             ),
             coreConfigRevision = coreConfig.revision
@@ -150,6 +154,12 @@ class PluginWave2CapabilityAndDispatcherTest {
             PluginCapabilityFailureReason.HOST_POINT_MISSING,
             preflight.rejectedPlugins["com.example.mineobserver"]
         )
+        val rejected = requireNotNull(preflight.rejectedCapabilitiesByPlugin["com.example.mineobserver"])
+        assertEquals(
+            setOf("host.mine.components.observe", "host.mine.account.observe", "host.mine.vip.observe"),
+            rejected.keys
+        )
+        assertTrue(rejected.values.all { it == PluginCapabilityFailureReason.HOST_POINT_MISSING })
         assertFalse(preflight.acceptedCapabilitiesByPlugin.containsKey("com.example.mineobserver"))
         assertTrue(preflight.demand.familyRequests.isEmpty())
         assertTrue(preflight.demand.closureFamilies.isEmpty())
