@@ -11,7 +11,6 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.CommentFilterP
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.HomeRecommendFeedPoints
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.HookPoint
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.HostIdentity
-import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.MineAccountMinePoints
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.ParsedHostFingerprint
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.PlayerQualityPoints
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.SplashAdPoints
