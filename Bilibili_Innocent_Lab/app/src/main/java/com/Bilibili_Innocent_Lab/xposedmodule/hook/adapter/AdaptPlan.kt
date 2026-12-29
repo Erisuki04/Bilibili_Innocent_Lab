@@ -161,8 +161,11 @@ internal class SyncLocatorRun(
     }
 
     fun <T> locateOrCarry(family: PointFamily, prior: T?, previous: AdaptCoverage?, found: (T) -> Boolean = { true }, block: () -> T?): T? =
-        if (plan.needs(family)) locate(family, found, block)
-        else prior.takeIf { (previous?.attempt(family) ?: Attempt.NOT_REQUESTED) != Attempt.NOT_REQUESTED }
+        when {
+            AdaptPlanCatalog.isRetired(family) -> null
+            plan.needs(family) -> locate(family, found, block)
+            else -> prior.takeIf { (previous?.attempt(family) ?: Attempt.NOT_REQUESTED) != Attempt.NOT_REQUESTED }
+        }
 
     fun coverage(): AdaptCoverage = AdaptCoverage(attempts)
     fun attemptOf(family: PointFamily): Attempt = attempts[family] ?: Attempt.NOT_REQUESTED
