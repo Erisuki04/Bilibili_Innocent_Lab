@@ -16,6 +16,7 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptAssistGate.Attem
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptAssistGate.Family
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptCoverage
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlan
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlanCatalog
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.PointFamily
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.SyncLocatorRun
 import com.bilibili.ship.theseus.united.page.intro.module.relate.AmbiguousRelateService
@@ -609,12 +610,12 @@ private class AdaptPlanCacheCases {
         val merged = requireNotNull(VersionAdapter.mergeRuntimeWithCached(live, cached))
         // 计划外的家族沿用缓存里的点和它的覆盖结论；计划内以实时为准。
         assertEquals(cached.coverage!!.attempt(PointFamily.HOME_TOP_BAR), merged.coverage!!.attempt(PointFamily.HOME_TOP_BAR))
-        assertEquals(cached.homeTopBar, merged.mineVip)
+        assertEquals(cached.homeTopBar, merged.homeTopBar)
         assertEquals(live.coverage!!.attempt(PointFamily.FULL_NUMBERS), merged.coverage!!.attempt(PointFamily.FULL_NUMBERS))
         // 旧缓存（覆盖范围未知）合并后只声明实时尝试过的家族。
         val legacyMerged = requireNotNull(VersionAdapter.mergeRuntimeWithCached(live, cached.copy(coverage = null)))
         assertEquals(live.coverage, legacyMerged.coverage)
-        assertEquals(cached.homeTopBar, legacyMerged.mineVip)
+        assertEquals(cached.homeTopBar, legacyMerged.homeTopBar)
     }
 
     fun verifyAllCases() {
