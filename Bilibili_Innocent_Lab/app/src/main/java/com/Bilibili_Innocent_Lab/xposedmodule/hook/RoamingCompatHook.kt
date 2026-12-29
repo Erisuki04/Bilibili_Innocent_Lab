@@ -1052,10 +1052,6 @@ object RoamingCompatHook {
             // 修补失败则回退旧的「最小缓存/原位刷新」兜底，保证不闪退。
             val analysisPatched = patchRoamingAnalysis(appClassLoader)
 
-            // 方案 B：「我的」页入口注入（幂等）。不依赖 fork 的 addSetting 分析，
-            // 直接由本扩展注入「哔哩漫游设置」入口并处理点击（打开漫游设置）。
-            patchMineEntry(appClassLoader)
-
             val parsed = if (cacheFile.exists()) parseHookInfo(cacheFile) else null
             when {
                 // 缓存缺失：修补成功 → 不写任何东西，让漫游本次启动全量分析并
