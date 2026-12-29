@@ -567,7 +567,7 @@ private class AdaptPlanReaderCases {
         "SplashAdFeatureInstaller" to { c -> SplashAdFeatureInstaller(c.flag(P.PURIFY_SPLASH_ADS), null) }
     )
 
-    private val booleanRefines = setOf(P.KEEP_MINE_VIP_SPACE)
+    private val booleanRefines = emptySet<String>()
 
     private val readers: List<Pair<String, AdaptPlanCatalog.Reader>> = AdaptPlanCatalog.specs
         .flatMap { spec -> spec.readers.filter { it.gate is Gate.AnyOf } }
