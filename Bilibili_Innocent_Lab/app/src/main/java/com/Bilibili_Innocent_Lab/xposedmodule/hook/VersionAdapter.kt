@@ -1044,7 +1044,7 @@ object VersionAdapter {
         DexFeatureRegistry.executeAll(adaptCtx, dexAssist, dexPlanBundle, draft, dexDiagnostics)
         val preliminary = draft.build()
         if (PointFamily.entries.none { preliminary.hasPoint(it) } && !anyHostCandidateClassExists(loader)) return@withLookupBatch null
-        val protocolFingerprint = ProtocolFingerprintBuilder.buildProtocolStructureFingerprint(loader, draft.homeRecommendFeed, draft.videoRelate, draft.commentFilter, draft.playerQuality, draft.splashAds, draft.mineAccountMine)
+        val protocolFingerprint = ProtocolFingerprintBuilder.buildProtocolStructureFingerprint(loader, draft.homeRecommendFeed, draft.videoRelate, draft.commentFilter, draft.playerQuality, draft.splashAds)
         draft.protocolFingerprint = protocolFingerprint.value
         val located = draft.build()
         val diagnostics = buildDiagnostics(loader, plan, previous, located, commentTopologyOutcome.failureDetail, vc) +
