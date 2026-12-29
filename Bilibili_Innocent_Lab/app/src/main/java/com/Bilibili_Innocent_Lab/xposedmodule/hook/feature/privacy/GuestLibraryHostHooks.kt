@@ -39,6 +39,13 @@ internal class GuestLibraryHostHooks(
                 env.reportStatus("guest_library_$name", "missing:${it.javaClass.simpleName}")
             }.isSuccess
         attempt("native_favorite") { GuestNativeFavoriteHooks(library, isGuest).install(env) }
+        // Keep the standalone follows page support; only its Mine-page entry/count interception is retired.
+        if (attempt("follow_page") { followPage.install(env) }) {
+            env.reportStatus("guest_library_native_follow_list", "skipped-follow-page")
+        } else {
+            env.reportStatus("guest_library_mine_follow_entry", "skipped-no-follow-page")
+            attempt("native_follow_list") { GuestNativeFollowListHooks(library, isGuest).install(env) }
+        }
         attempt("native_history") { history.install(env) }
         attempt("native_watch_later") { GuestNativeWatchLaterHooks(library, isGuest).install(env) }
         attempt("native_watch_later_add") { GuestNativeWatchLaterAddHooks(library, isGuest).install(env) }
