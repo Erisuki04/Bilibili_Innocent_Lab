@@ -29,11 +29,16 @@ internal enum class PointFamily(val key: String) {
 /** 由安装链配置快照生成的不可变定位计划（只增不减）。 */
 internal class AdaptPlan internal constructor(
     val configRevision: Long,
-    val required: Set<PointFamily>,
-    val always: Set<PointFamily>,
-    private val requesters: Map<PointFamily, List<String>> = emptyMap()
+    required: Set<PointFamily>,
+    always: Set<PointFamily>,
+    requesters: Map<PointFamily, List<String>> = emptyMap()
 ) {
-    init { require(always.all { it in required }) { "always 必须是 required 的子集" } }
+    /** 即使调用方手工构造计划，也不能重新启用已退役的 Mine 定位家族。 */
+    val required: Set<PointFamily> = required.filterNotTo(linkedSetOf(), AdaptPlanCatalog::isRetired)
+    val always: Set<PointFamily> = always.filterNotTo(linkedSetOf(), AdaptPlanCatalog::isRetired)
+    private val requesters: Map<PointFamily, List<String>> = requesters.filterKeys { !AdaptPlanCatalog.isRetired(it) }
+
+    init { require(this.always.all { it in this.required }) { "always 必须是 required 的子集" } }
 
     fun needs(family: PointFamily): Boolean = family in required
     val pruned: Set<PointFamily> get() = PointFamily.entries.toSet() - required
