@@ -518,7 +518,6 @@ internal fun MainActivity.purifySettingsCard(scope: LinearSettingsScope) = with(
                 deferStep { purifyHomeCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_HOME)) }
                 deferStep { purifyNavigationCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_NAVIGATION)) }
                 deferStep { purifySearchCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_SEARCH)) }
-                deferStep { purifyMineCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_MINE)) }
                 deferStep { purifyPlaybackCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_PLAYBACK)) }
                 deferStep { purifyCommentsCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_COMMENTS)) }
                 deferStep { purifyStartupCategory(advancedCategoryScope(AdvancedSettingsCategory.PURIFY_STARTUP)) }
