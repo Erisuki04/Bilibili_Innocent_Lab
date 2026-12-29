@@ -107,8 +107,6 @@ internal object SettingsUiCatalog {
         add(FeaturePreferences.DANMAKU_WEIGHT_FILTER_ENABLED, R.string.danmaku_weight_filter, 1, "PURIFICATION_ADVANCED", true)
         add(FeaturePreferences.REMOVE_VIP_COLORFUL_DANMAKU, R.string.remove_vip_colorful_danmaku, 1, "PURIFICATION_ADVANCED", true)
         add(FeaturePreferences.DANMAKU_SEMANTIC_FILTER_ENABLED, R.string.danmaku_semantic_filter, 1, "PURIFICATION_ADVANCED", true)
-        add(FeaturePreferences.HIDE_MINE_VIP, R.string.hide_mine_vip, 1, "PURIFICATION_ADVANCED", true)
-        add(FeaturePreferences.KEEP_MINE_VIP_SPACE, R.string.keep_mine_vip_space, 1, "PURIFICATION_ADVANCED", true)
         add(FeaturePreferences.HIDE_SEARCH_HOME_RECOMMEND, R.string.hide_search_home_recommend, 1, "PURIFICATION_ADVANCED", true)
         add(FeaturePreferences.REMOVE_SEARCH_COMMERCIAL, R.string.remove_search_commercial, 1, "PURIFICATION_ADVANCED", true)
         add(FeaturePreferences.SEARCH_KEYWORD_FILTER_ENABLED, R.string.search_keyword_filter, 1, "PURIFICATION_ADVANCED", true)
