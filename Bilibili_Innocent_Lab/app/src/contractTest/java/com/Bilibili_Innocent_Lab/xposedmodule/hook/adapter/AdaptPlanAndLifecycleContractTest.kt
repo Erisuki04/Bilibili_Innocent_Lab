@@ -485,6 +485,8 @@ class AdaptPlanAndLifecycleContractTest {
         val entry = SourceContract.read("hook/HookEntry.kt")
         val privacy = SourceContract.read("hook/feature/privacy/PrivacyFeatureRuntime.kt")
         val library = SourceContract.read("hook/feature/privacy/GuestLibraryHostHooks.kt")
+        val roaming = SourceContract.read("hook/RoamingCompatHook.kt")
+        val bottomDock = SourceContract.read("hook/hostui/bottom/HostBottomBarDockLayer.kt")
         val settingsCard = SourceContract.read("ui/activity/SettingsCardSections.kt")
         val settingsSections = SourceContract.read("ui/activity/PurifySettingsSections.kt")
 
@@ -504,6 +506,10 @@ class AdaptPlanAndLifecycleContractTest {
         ).forEach {
             assertFalse("Guest library hooks must not modify the Mine page: $it", library.contains(it))
         }
+        assertFalse(entry.contains("RoamingCompatHook.patchMineEntry("))
+        assertFalse(roaming.contains("patchMineEntry(appClassLoader)"))
+        assertFalse(bottomDock.contains("HostGarbHeroBinding"))
+        assertFalse(bottomDock.contains("mineGarbDim"))
         assertFalse(settingsCard.contains("purifyMineCategory"))
         assertFalse(settingsSections.contains("purifyMineCategory"))
     }
