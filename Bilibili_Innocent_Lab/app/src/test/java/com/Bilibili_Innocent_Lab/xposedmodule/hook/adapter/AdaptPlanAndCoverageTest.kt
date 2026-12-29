@@ -328,7 +328,7 @@ private class AdaptPlanCatalogCases {
         }
 
         assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ENTRY))
-        assertNull(AdaptPlanCatalog.spec(PointFamily.TEENAGERS_MODE))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_VIP))
         assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_COMPONENTS))
         assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ACCOUNT_MINE))
 
