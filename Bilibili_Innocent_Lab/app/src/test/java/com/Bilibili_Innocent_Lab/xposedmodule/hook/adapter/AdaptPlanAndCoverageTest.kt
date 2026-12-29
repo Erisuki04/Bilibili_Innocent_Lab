@@ -209,7 +209,6 @@ private class AdaptPlanCatalogCases {
     private val groups: List<Group> = listOf(
         Group("暂停页广告", listOf(Flag(HookEntry.PREF_ENABLED, true)), setOf(PointFamily.PAUSE)),
         Group("首页轮播", listOf(Flag(HookEntry.PREF_BANNER_ENABLED, true)), setOf(PointFamily.BANNER, PointFamily.HOME_RECOMMEND_FEED)),
-        Group("我的 VIP", flags(P.HIDE_MINE_VIP), setOf(PointFamily.MINE_VIP)),
         Group("拦截更新", flags(P.BLOCK_APP_UPDATE), setOf(PointFamily.BLOCK_UPDATE)),
         Group("动态页签", flags(P.HIDE_DYNAMIC_CITY_TAB, P.HIDE_DYNAMIC_SCHOOL_TAB, P.PREFER_DYNAMIC_VIDEO_TAB), setOf(PointFamily.DYNAMIC_TABS)),
         Group("完整数字", flags(P.SHOW_FULL_NUMBERS), setOf(PointFamily.FULL_NUMBERS)),
@@ -279,12 +278,9 @@ private class AdaptPlanCatalogCases {
     private val alwaysWithReason: Map<PointFamily, String> = mapOf(
         PointFamily.COMMENT_LOW to "评论自由复制 runtime flag",
         PointFamily.COMMENT_HIGH to "评论自由复制 runtime flag",
-        PointFamily.MINE_ENTRY to "MINE_COMPONENTS 的定位依赖",
         PointFamily.HOME_TOP_BAR to "首页标签居中无开关",
         PointFamily.HOME_TABS to "首页 Tab 扫描面",
         PointFamily.HOME_COMPONENTS to "首页组件扫描面",
-        PointFamily.MINE_COMPONENTS to "我的页扫描面",
-        PointFamily.MINE_ACCOUNT_MINE to "我的页扫描面",
         PointFamily.BOTTOM_BAR to "底栏扫描面"
     )
 
@@ -309,8 +305,8 @@ private class AdaptPlanCatalogCases {
         AdaptPlanner.build(SnapshotHookConfigSource(values, revision))
 
     fun verifyAllCases() {
-        for (family in PointFamily.entries) {
-            val spec = requireNotNull(AdaptPlanCatalog.spec(family)) { "$family 没有登记读取者" }
+        for (spec in AdaptPlanCatalog.specs) {
+            val family = spec.family
             assertTrue("$family 读取者为空", spec.readers.isNotEmpty())
             assertTrue("$family 缺依据", spec.evidence.isNotBlank())
         }
@@ -325,20 +321,22 @@ private class AdaptPlanCatalogCases {
         assertEquals(setOf(AdaptPlanCatalog.Latest.RUNTIME_FLAG), latest(PointFamily.COMMENT_LOW))
         assertEquals(setOf(AdaptPlanCatalog.Latest.RUNTIME_FLAG), latest(PointFamily.COMMENT_HIGH))
         for (family in listOf(
-            PointFamily.HOME_TABS, PointFamily.HOME_COMPONENTS, PointFamily.MINE_COMPONENTS,
-            PointFamily.MINE_ACCOUNT_MINE, PointFamily.BOTTOM_BAR, PointFamily.HOME_TOP_BAR
+            PointFamily.HOME_TABS, PointFamily.HOME_COMPONENTS,
+            PointFamily.BOTTOM_BAR, PointFamily.HOME_TOP_BAR
         )) assertEquals(family.name, setOf(AdaptPlanCatalog.Latest.RESIDENT_SCAN), latest(family))
         for (spec in AdaptPlanCatalog.specs) for (reader in spec.readers.filter { it.gate is Gate.AnyOf }) {
             assertEquals("${spec.family}/${reader.installer}", AdaptPlanCatalog.Latest.INSTALL_CHAIN, reader.latest)
         }
 
-        assertEquals(setOf(PointFamily.MINE_ENTRY), AdaptPlanCatalog.spec(PointFamily.MINE_COMPONENTS)!!.dependsOn)
-        assertEquals(setOf(PointFamily.MINE_COMPONENTS, PointFamily.MINE_ENTRY), AdaptPlanCatalog.closure(setOf(PointFamily.MINE_COMPONENTS)))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ENTRY))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_VIP))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_COMPONENTS))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ACCOUNT_MINE))
 
         val offPlan = plan(allOff())
         assertEquals(alwaysWithReason.keys, offPlan.required)
         assertEquals(alwaysWithReason.keys, offPlan.always)
-        assertEquals(PointFamily.entries.size - alwaysWithReason.size, offPlan.pruned.size)
+        assertEquals(AdaptPlanCatalog.specs.size - alwaysWithReason.size, offPlan.pruned.size)
         assertEquals(7L, offPlan.configRevision)
         assertTrue("最小配置确实裁掉了定位器", offPlan.pruned.size >= 20)
 
@@ -389,7 +387,7 @@ private class AdaptPlanCatalogCases {
                 assertTrue(next.containsAll(previous))
                 previous = next
             }
-            assertEquals(PointFamily.entries.toSet(), previous)
+            assertEquals(AdaptPlanCatalog.specs.mapTo(linkedSetOf()) { it.family }, previous)
         }
 
         val wrongValues = allOff()
@@ -460,7 +458,6 @@ private class AdaptPlanReaderCases {
         "PausedAdFeatureInstaller" to { c -> PausedAdFeatureInstaller(c.flag(HookEntry.PREF_ENABLED, true), null) },
         "HomeBannerFeatureInstaller" to { c -> HomeBannerFeatureInstaller(c.flag(HookEntry.PREF_BANNER_ENABLED, true), null) { true } },
         "HomeTopBarFeatureInstaller" to { c -> HomeTopBarFeatureInstaller(c.flag(P.HIDE_HOME_GAME_MENU), c.flag(P.HIDE_HOME_SEARCH_DEFAULT_WORD), null) },
-        "MineVipFeatureInstaller" to { c -> MineVipFeatureInstaller(c.flag(P.HIDE_MINE_VIP), c.flag(P.KEEP_MINE_VIP_SPACE), null) },
         "BlockUpdateFeatureInstaller" to { c -> BlockUpdateFeatureInstaller(c.flag(P.BLOCK_APP_UPDATE), null) },
         "DynamicTabsFeatureInstaller" to { c -> DynamicTabsFeatureInstaller(c.flag(P.HIDE_DYNAMIC_CITY_TAB), c.flag(P.HIDE_DYNAMIC_SCHOOL_TAB), c.flag(P.PREFER_DYNAMIC_VIDEO_TAB), null) },
         "FullNumberFeatureInstaller" to { c -> FullNumberFeatureInstaller(c.flag(P.SHOW_FULL_NUMBERS), null) },
