@@ -24,10 +24,10 @@ internal data class HostCapabilitySpec(
 /**
  * 宿主对外开放能力的权威映射目录：
  * - 插件只能声明公共 `capabilityId`，不直接接触 app 内部 `PointFamily` 枚举；
- * - 依赖注入的 `AdaptPlanCatalog.closure` 仅扩大定位范围，绝不顺带授予被依赖家族的业务访问权（例如 `MINE_ENTRY`）。
+ * - 依赖注入的 `AdaptPlanCatalog.closure` 仅扩大定位范围，绝不顺带授予被依赖家族的业务访问权。
  */
 internal object HostCapabilityCatalog {
-    const val CATALOG_VERSION = 3
+    const val CATALOG_VERSION = 4
 
     private val specs: List<HostCapabilitySpec> = listOf(
         // Wave 2 首批只读家族能力（无需额外后台 DEX）
