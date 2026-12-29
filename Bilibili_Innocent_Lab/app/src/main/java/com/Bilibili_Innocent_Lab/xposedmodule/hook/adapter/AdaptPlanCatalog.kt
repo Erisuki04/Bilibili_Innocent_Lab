@@ -8,8 +8,18 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptAssistGate.Attem
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.config.HookConfigSource
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.FeaturePreferences as P
 
-/** 「功能 → 定位家族 → 共享依赖 → 最晚安装时机」唯一映射；未登记家族一律常开（失效安全）。 */
+/** 「功能 → 定位家族 → 共享依赖 → 最晚安装时机」唯一映射；未知家族 fail-open，显式退役家族除外。 */
 internal object AdaptPlanCatalog {
+    /** 已完整退役的 Mine 页面定位家族：不进入扫描计划，也不接受插件扩展需求。 */
+    val retiredFamilies: Set<PointFamily> = setOf(
+        PointFamily.MINE_ENTRY,
+        PointFamily.MINE_VIP,
+        PointFamily.MINE_COMPONENTS,
+        PointFamily.MINE_ACCOUNT_MINE
+    )
+    val activeFamilies: Set<PointFamily> = PointFamily.entries.filterNotTo(linkedSetOf()) { it in retiredFamilies }
+    fun isRetired(family: PointFamily): Boolean = family in retiredFamilies
+
     enum class Latest { INSTALL_CHAIN, RESIDENT_SCAN, RUNTIME_FLAG }
 
     sealed interface Signal {
@@ -148,13 +158,14 @@ internal object AdaptPlanCatalog {
 
     private val byFamily: Map<PointFamily, Spec> = specs.associateBy(Spec::family)
     fun spec(family: PointFamily): Spec? = byFamily[family]
-    val alwaysFamilies: Set<PointFamily> = closure(PointFamily.entries.filterTo(linkedSetOf()) { byFamily[it]?.always != false })
+    val alwaysFamilies: Set<PointFamily> = closure(activeFamilies.filterTo(linkedSetOf()) { byFamily[it]?.always != false })
 
     internal fun closure(seed: Set<PointFamily>, specOf: (PointFamily) -> Spec? = ::spec): Set<PointFamily> {
         val result = linkedSetOf<PointFamily>()
         val pending = ArrayDeque(seed)
         while (pending.isNotEmpty()) {
             val f = pending.removeFirst()
+            if (f in retiredFamilies) continue
             if (result.add(f)) specOf(f)?.dependsOn?.forEach(pending::add)
         }
         return result
