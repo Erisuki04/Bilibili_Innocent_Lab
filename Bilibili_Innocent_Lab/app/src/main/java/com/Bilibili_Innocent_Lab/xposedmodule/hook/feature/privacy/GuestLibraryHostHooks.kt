@@ -222,7 +222,6 @@ internal class GuestLibraryHostHooks(
     }
 
     companion object {
-        private const val MINE_ITEM = "com.bilibili.lib.homepage.mine.MenuGroup\$Item"
 
         fun sectionForUri(uri: String?): String? = when (uri?.substringBefore('?')?.trimEnd('/')) {
             "bilibili://main/drawer/history" -> "history"
