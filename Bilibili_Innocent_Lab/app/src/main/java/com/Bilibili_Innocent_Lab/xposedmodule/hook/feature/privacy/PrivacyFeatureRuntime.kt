@@ -233,10 +233,10 @@ internal class PrivacyFeatureRuntime(
                 guestRetryPending = false
             }
             guestInstalled.set(true)
+            // The Mine page is left entirely to Bilibili. Do not install Mine overlay/menu hooks here.
             val hooks = onboarding + hostHooks + playback +
-                kmpHooks + installMineOverlayGuard(env, guest) + GuestMineOverlayHooks(guest).install(env) +
-                GuestMineMenuHooks(guest).install(env) +
-                GuestFavoritesRouteHooks(guest).install(env) + GuestVideoFavoriteHooks(GuestVideoFavoriteHooks.storeFor(library), guest, picker = GuestFavoriteFolderPicker(), storyStar = GuestStoryStar(), pageFavorite = GuestPageFavorite(), hostDialog = hostDialog, interactionSource = GuestFavoriteInteraction(), hostSnackbar = GuestHostFavoriteSnackbar()).install(env) +
+                kmpHooks + GuestFavoritesRouteHooks(guest).install(env) +
+                GuestVideoFavoriteHooks(GuestVideoFavoriteHooks.storeFor(library), guest, picker = GuestFavoriteFolderPicker(), storyStar = GuestStoryStar(), pageFavorite = GuestPageFavorite(), hostDialog = hostDialog, interactionSource = GuestFavoriteInteraction(), hostSnackbar = GuestHostFavoriteSnackbar()).install(env) +
                 ignetHooks
             FeatureInstallResult.Installed(hooks + ((prompts as? FeatureInstallResult.Installed)?.hookCount ?: 0), complete = false)
         }
@@ -355,17 +355,6 @@ internal class PrivacyFeatureRuntime(
         responses != null && responses.readHooksInstalled && isGuest != null &&
             runCatching { isGuest() }.getOrDefault(false) &&
             GuestIgnetLibraryResponses.listRead(method, url) != null
-    }
-
-    private fun installMineOverlayGuard(env: HookEnvironment, guest: () -> Boolean): Int {
-        val fragment = Lookup.classOrNull(env.classLoader, "tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment")
-            ?: return 0
-        val method = Lookup.methodOrNull(fragment, "Ir", classOf<Boolean>()) ?: return 0
-        // Ir(boolean) only creates/shows HomeUserCenterForceLoginFragment; it is not the login button.
-        env.registrar.exact("guest.mine.overlay", fragment, method.name, *method.parameterTypes) {
-            before { if (guest()) result = null }
-        }
-        return 1
     }
 
     private fun installAccountIsolation(env: HookEnvironment, session: IncognitoSession): Int =
