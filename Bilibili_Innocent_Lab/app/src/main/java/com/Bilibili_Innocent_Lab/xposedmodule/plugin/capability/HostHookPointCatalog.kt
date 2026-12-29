@@ -112,7 +112,6 @@ internal object HostHookPointCatalog {
         ),
 
         // 显式不可导出敏感点（内部依赖入口与核心安全边界）
-        nonExportable("mine.entry.anchor", PointFamily.MINE_ENTRY, "内部定位锚点仅作 MINE_COMPONENTS 依赖闭包，不向插件直接暴露"),
         nonExportable("core.terms.admission", null, "用户条款与 Admission 门禁禁止插件访问"),
         nonExportable("core.plugin.bootstrap", null, "插件装配与签名验真边界禁止插件访问"),
         nonExportable("core.plugin.revocation", null, "安全撤销与版本下限边界禁止插件访问"),
