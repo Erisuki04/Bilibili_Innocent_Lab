@@ -700,11 +700,6 @@
    "state": "FOUND"
   },
   {
-   "detail": "protocol-v1:92:352473c3b735f3e9814e5c31",
-   "id": "protocol.structure",
-   "state": "FOUND"
-  },
-  {
    "detail": "quick-locate",
    "id": "dex.assist",
    "state": "NOT_APPLICABLE"
