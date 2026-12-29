@@ -1048,12 +1048,6 @@ class HookEntry : XposedModule() {
             logEnabled = hookConfig.getBoolean(PREF_LOG_ENABLED, true)
             logVerbose = hookConfig.getString(PREF_LOG_LEVEL, LOG_LEVEL_COMPLETE) != LOG_LEVEL_MINIMAL
             RoamingCompatHook.configure(logEnabled, logVerbose, modernRuntime, nativeHookCoordinator)
-            // NPatch 设置入口复用菜单边界，独立于漫游分析/兼容开关；不影响其它进程。
-            if (nPatchStartup.get() && processName == TARGET_PACKAGE) {
-                RoamingCompatHook.patchMineEntry(biliClassLoader, includeRoaming = false,
-                    verifiedModuleBuild = hostAdaptResult?.mineAccountMine?.buildMethods?.singleOrNull())
-            }
-
             // 读取自由复制亮色模式与各表面启动开关（标题只在启动时读取一次，不参与 NPatch 热应用）。
             val initialLightMode = hookConfig.getBoolean(PREF_FREE_COPY_LIGHT_MODE, false)
             val initialAutoLight = hookConfig.getBoolean(PREF_FREE_COPY_AUTO_LIGHT, false)
@@ -1490,7 +1484,6 @@ class HookEntry : XposedModule() {
                     compact = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_COMPACT, false),
                     sizePercent = prefs.getInt(FeaturePreferences.HOST_BOTTOM_BAR_SIZE_PERCENT, 100),
                     iconOnly = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_ICON_ONLY, false),
-                    mineGarbDim = prefs.getBoolean(FeaturePreferences.HOST_MINE_GARB_DIM, true),
                     badgeAccent = prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_BADGE_ACCENT, false),
                     appearance = com.Bilibili_Innocent_Lab.xposedmodule.settings.appearance.HostChromeAppearance.read(
                         prefs.getString(FeaturePreferences.HOST_BOTTOM_BAR_GLASS_MATERIAL, "soft"),
@@ -2932,11 +2925,6 @@ class HookEntry : XposedModule() {
                                     // 成功回调只读一次缓存，各 installer 共用同一份不可变结果。
                                     val adapted = VersionAdapter.loadCached(attachedContext, versionAdapterResetTimestamp)
                                     hostPlugins.onHostAdaptation(adapted)
-                                    if (nPatchStartup.get()) adapted?.mineAccountMine?.buildMethods?.singleOrNull()?.let { builder ->
-                                        hookEnvironment.postToMain?.invoke {
-                                            RoamingCompatHook.patchMineEntry(biliClassLoader, includeRoaming = false, verifiedModuleBuild = builder)
-                                        }
-                                    }
                                     featureInstallCoordinator.retryAdapted(adapted, ok = true)
                                     if (showToast) {
                                         VersionAdapter.showAdaptToast(
