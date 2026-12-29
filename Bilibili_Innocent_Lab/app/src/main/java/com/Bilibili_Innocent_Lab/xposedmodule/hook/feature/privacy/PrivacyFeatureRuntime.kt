@@ -233,9 +233,9 @@ internal class PrivacyFeatureRuntime(
                 guestRetryPending = false
             }
             guestInstalled.set(true)
-            // The Mine page is left entirely to Bilibili. Do not install Mine overlay/menu hooks here.
+            // Keep the Mine page and its menu routes entirely native to Bilibili.
             val hooks = onboarding + hostHooks + playback +
-                kmpHooks + GuestFavoritesRouteHooks(guest).install(env) +
+                kmpHooks +
                 GuestVideoFavoriteHooks(GuestVideoFavoriteHooks.storeFor(library), guest, picker = GuestFavoriteFolderPicker(), storyStar = GuestStoryStar(), pageFavorite = GuestPageFavorite(), hostDialog = hostDialog, interactionSource = GuestFavoriteInteraction(), hostSnackbar = GuestHostFavoriteSnackbar()).install(env) +
                 ignetHooks
             FeatureInstallResult.Installed(hooks + ((prompts as? FeatureInstallResult.Installed)?.hookCount ?: 0), complete = false)
