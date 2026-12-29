@@ -145,10 +145,10 @@ internal object SyncFamilyRegistry {
     private val byFamily: Map<PointFamily, Descriptor<*>> = descriptors.associateBy(Descriptor<*>::family)
     val startupFamilyMapping: Map<StartupAdapterPlan.Family, PointFamily> = descriptors.mapNotNull { d -> d.startupFamily?.let { it to d.family } }.toMap()
 
-    fun hasPoint(result: AdaptResult, family: PointFamily): Boolean = byFamily.getValue(family).present(result)
+    fun hasPoint(result: AdaptResult, family: PointFamily): Boolean = if (AdaptPlanCatalog.isRetired(family)) false else byFamily.getValue(family).present(result)
     fun encodeAll(result: AdaptResult, out: JSONObject) { for (d in descriptors) d.encodeInto(result, out) }
     fun decodeAll(o: JSONObject, draft: AdaptResultDraft) { for (d in descriptors) d.decode(o, draft) }
-    fun mergeAll(live: AdaptResult, cached: AdaptResult, draft: AdaptResultDraft) { for (d in descriptors) d.mergeInto(live, cached, draft) }
+    fun mergeAll(live: AdaptResult, cached: AdaptResult, draft: AdaptResultDraft) { for (d in descriptors) if (!AdaptPlanCatalog.isRetired(d.family)) d.mergeInto(live, cached, draft) }
     fun stripDomains(stale: Set<AdaptDomain>, draft: AdaptResultDraft) { for (d in descriptors) if (d.domain in stale) d.strip(draft) }
     fun stripStartupExcluded(excluded: Set<String>, draft: AdaptResultDraft) { for (d in descriptors) if (d.startupFamily?.name in excluded) d.strip(draft) }
 }
