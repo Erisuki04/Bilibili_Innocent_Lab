@@ -102,27 +102,6 @@ internal object HostCapabilityCatalog {
             pointIds = setOf("home.story_feed.item")
         ),
         observeFamily(
-            capabilityId = "host.mine.components.observe",
-            displayName = "我的页面组件只读观察",
-            requiredPermission = PluginPermission.L2_ADAPT_AND_HOOK,
-            families = setOf(PointFamily.MINE_COMPONENTS),
-            pointIds = setOf("mine.components.item")
-        ),
-        observeFamily(
-            capabilityId = "host.mine.account.observe",
-            displayName = "我的页面账户资料只读观察",
-            requiredPermission = PluginPermission.L2_ADAPT_AND_HOOK,
-            families = setOf(PointFamily.MINE_ACCOUNT_MINE),
-            pointIds = setOf("mine.account.info")
-        ),
-        observeFamily(
-            capabilityId = "host.mine.vip.observe",
-            displayName = "我的页面会员卡片只读观察",
-            requiredPermission = PluginPermission.L2_ADAPT_AND_HOOK,
-            families = setOf(PointFamily.MINE_VIP),
-            pointIds = setOf("mine.vip.badge")
-        ),
-        observeFamily(
             capabilityId = "host.player.status_bar.observe",
             displayName = "播放器状态栏只读观察",
             requiredPermission = PluginPermission.L2_ADAPT_AND_HOOK,
