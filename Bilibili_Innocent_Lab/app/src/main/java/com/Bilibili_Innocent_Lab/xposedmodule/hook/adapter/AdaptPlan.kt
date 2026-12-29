@@ -61,8 +61,8 @@ internal class AdaptPlan internal constructor(
 
     companion object {
         fun full(configRevision: Long = 0L): AdaptPlan = AdaptPlan(
-            configRevision, PointFamily.entries.toSet(), AdaptPlanCatalog.alwaysFamilies,
-            PointFamily.entries.associateWith { listOf("full-plan") }
+            configRevision, AdaptPlanCatalog.activeFamilies, AdaptPlanCatalog.alwaysFamilies,
+            AdaptPlanCatalog.activeFamilies.associateWith { listOf("full-plan") }
         )
     }
 }
