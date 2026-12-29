@@ -55,7 +55,6 @@ internal fun MainActivity.bindSettingsStateMirrors() {
     mirror(FeaturePreferences.HOST_BOTTOM_BAR_LIQUID_GLASS, "write host bottom bar liquid glass prefs failed", { hostBottomBarLiquidGlass }, { hostBottomBarLiquidGlass = it })
     mirror(FeaturePreferences.HOST_BOTTOM_BAR_COMPACT, "write host bottom bar compact prefs failed", { hostBottomBarCompact }, { hostBottomBarCompact = it })
     mirror(FeaturePreferences.HOST_BOTTOM_BAR_ICON_ONLY, "write host bottom bar icon_only prefs failed", { hostBottomBarIconOnly }, { hostBottomBarIconOnly = it })
-    mirror(FeaturePreferences.HOST_MINE_GARB_DIM, "write host mine garb dim prefs failed", { hostMineGarbDim }, { hostMineGarbDim = it })
     mirror(FeaturePreferences.HOST_BOTTOM_BAR_BADGE_ACCENT, "write host bottom bar badge accent prefs failed", { hostBottomBarBadgeAccent }, { hostBottomBarBadgeAccent = it })
     mirror(FeaturePreferences.HOST_BOTTOM_BAR_TOUCH_GLOW, "write host bottom bar touch glow prefs failed", { hostBottomBarTouchGlow }, { hostBottomBarTouchGlow = it })
     mirror(FeaturePreferences.HOST_TOP_BAR_LIQUID_GLASS, "write host top bar liquid glass prefs failed", { hostTopBarLiquidGlass }, { hostTopBarLiquidGlass = it })
@@ -105,8 +104,6 @@ internal fun MainActivity.bindSettingsStateMirrors() {
     mirror(FeaturePreferences.DANMAKU_WEIGHT_FILTER_ENABLED, "write danmaku weight filter prefs failed", { danmakuWeightFilterEnabled }, { danmakuWeightFilterEnabled = it })
     mirror(FeaturePreferences.REMOVE_VIP_COLORFUL_DANMAKU, "write vip colorful danmaku prefs failed", { removeVipColorfulDanmaku }, { removeVipColorfulDanmaku = it })
     mirror(FeaturePreferences.DANMAKU_SEMANTIC_FILTER_ENABLED, "write danmaku semantic switch failed", { danmakuSemanticFilterEnabled }, { danmakuSemanticFilterEnabled = it })
-    mirror(FeaturePreferences.HIDE_MINE_VIP, "write hide mine vip prefs failed", { hideMineVip }, { hideMineVip = it })
-    mirror(FeaturePreferences.KEEP_MINE_VIP_SPACE, "write keep mine vip space prefs failed", { keepMineVipSpace }, { keepMineVipSpace = it })
     mirror(FeaturePreferences.HIDE_SEARCH_HOME_RECOMMEND, "write hide search home recommend prefs failed", { hideSearchHomeRecommend }, { hideSearchHomeRecommend = it })
     mirror(FeaturePreferences.REMOVE_SEARCH_COMMERCIAL, "write remove search commercial prefs failed", { removeSearchCommercial }, { removeSearchCommercial = it })
     mirror(FeaturePreferences.SEARCH_KEYWORD_FILTER_ENABLED, "write search keyword filter prefs failed", { searchKeywordFilterEnabled }, { searchKeywordFilterEnabled = it })
@@ -180,10 +177,6 @@ internal fun MainActivity.executeModeledToggle(storageKey: String, requested: Bo
         }
         FeaturePreferences.HOST_BOTTOM_BAR_ICON_ONLY -> {
             if (!hostBottomBarLiquidGlass) return hostBottomBarIconOnly
-            settingsState.persistRegisteredBoolean(storageKey, requested)!!.confirmed
-        }
-        FeaturePreferences.HOST_MINE_GARB_DIM -> {
-            if (!hostBottomBarLiquidGlass) return hostMineGarbDim
             settingsState.persistRegisteredBoolean(storageKey, requested)!!.confirmed
         }
         FeaturePreferences.HOST_BOTTOM_BAR_BADGE_ACCENT -> {
@@ -387,7 +380,6 @@ internal val modeledToggleKeys = setOf(
     FeaturePreferences.SKIP_GUEST_ONBOARDING,
     FeaturePreferences.HOST_BOTTOM_BAR_COMPACT,
     FeaturePreferences.HOST_BOTTOM_BAR_ICON_ONLY,
-    FeaturePreferences.HOST_MINE_GARB_DIM,
     FeaturePreferences.HOST_BOTTOM_BAR_BADGE_ACCENT,
     FeaturePreferences.HOST_BOTTOM_BAR_TOUCH_GLOW,
     FeaturePreferences.HOST_TOP_BAR_TOUCH_GLOW,
@@ -435,8 +427,6 @@ internal val modeledToggleKeys = setOf(
     FeaturePreferences.DANMAKU_WEIGHT_FILTER_ENABLED,
     FeaturePreferences.REMOVE_VIP_COLORFUL_DANMAKU,
     FeaturePreferences.DANMAKU_SEMANTIC_FILTER_ENABLED,
-    FeaturePreferences.HIDE_MINE_VIP,
-    FeaturePreferences.KEEP_MINE_VIP_SPACE,
     FeaturePreferences.HIDE_SEARCH_HOME_RECOMMEND,
     FeaturePreferences.REMOVE_SEARCH_COMMERCIAL,
     FeaturePreferences.SEARCH_KEYWORD_FILTER_ENABLED,
