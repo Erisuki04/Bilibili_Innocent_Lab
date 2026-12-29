@@ -1080,6 +1080,7 @@ object VersionAdapter {
         AdaptCoverage(PointFamily.entries.associateWith { f ->
             val prior = previous?.attempt(f) ?: AdaptAssistGate.Attempt.NOT_REQUESTED
             when {
+                AdaptPlanCatalog.isRetired(f) -> AdaptAssistGate.Attempt.NOT_REQUESTED
                 plan.needs(f) -> when { result.hasPoint(f) -> AdaptAssistGate.Attempt.FOUND; locators.attemptOf(f) == AdaptAssistGate.Attempt.RETRYABLE -> AdaptAssistGate.Attempt.RETRYABLE; else -> AdaptAssistGate.Attempt.CONCLUSIVE_MISSING }
                 result.hasPoint(f) -> if (prior == AdaptAssistGate.Attempt.NOT_REQUESTED) prior else AdaptAssistGate.Attempt.FOUND
                 prior == AdaptAssistGate.Attempt.CONCLUSIVE_MISSING || prior == AdaptAssistGate.Attempt.RETRYABLE -> prior
