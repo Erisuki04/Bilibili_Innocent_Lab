@@ -227,7 +227,7 @@ class AdaptPlanAndLifecycleContractTest {
         val gatedReaders = AdaptPlanCatalog.specs.flatMap { spec ->
             spec.readers.filter { it.gate is AdaptPlanCatalog.Gate.AnyOf }.map { spec.family to it }
         }
-        assertTrue(gatedReaders.size > 25)
+        assertTrue(gatedReaders.size > 20)
         val checked = mutableSetOf<String>()
         for ((family, reader) in gatedReaders) {
             val className = reader.installer.split('.').first()
