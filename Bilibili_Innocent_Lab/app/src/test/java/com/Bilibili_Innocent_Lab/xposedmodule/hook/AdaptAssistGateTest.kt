@@ -288,7 +288,15 @@ private class AdaptPlanCacheCases {
             val base = sharedBaseResult
             base.copy(
                 coverage = AdaptCoverage(PointFamily.entries.associateWith {
-                    if (base.hasPoint(it)) Attempt.FOUND else Attempt.CONCLUSIVE_MISSING
+                    when {
+
+                        AdaptPlanCatalog.isRetired(it) -> Attempt.NOT_REQUESTED
+
+                        base.hasPoint(it) -> Attempt.FOUND
+
+                        else -> Attempt.CONCLUSIVE_MISSING
+
+                    }
                 }),
                 domainRuleVersions = VersionAdapterContract.DOMAIN_RULE_VERSIONS
             )
@@ -302,7 +310,15 @@ private class AdaptPlanCacheCases {
         if (base == null) sharedFullyCovered
         else base.copy(
             coverage = AdaptCoverage(PointFamily.entries.associateWith {
-                if (base.hasPoint(it)) Attempt.FOUND else Attempt.CONCLUSIVE_MISSING
+                when {
+
+                    AdaptPlanCatalog.isRetired(it) -> Attempt.NOT_REQUESTED
+
+                    base.hasPoint(it) -> Attempt.FOUND
+
+                    else -> Attempt.CONCLUSIVE_MISSING
+
+                }
             }),
             domainRuleVersions = VersionAdapterContract.DOMAIN_RULE_VERSIONS
         )
@@ -446,7 +462,7 @@ private class AdaptPlanCacheCases {
         )))
         val reader = snapshot(written)
         assertNotNull(reader.usableCache(false, plan(PointFamily.BANNER)))
-        assertNull(reader.usableCache(false, plan(PointFamily.BANNER, PointFamily.MINE_VIP)))
+        assertNull(reader.usableCache(false, plan(PointFamily.BANNER, PointFamily.HOME_TOP_BAR)))
         // quickLocate 的结果带实时覆盖范围，但永远不会被当作缓存写入：它的时间戳和版本号为 0，缓存读取会拒绝。
         val live = sharedFullQuickLocate
         assertNotNull(live.coverage)
@@ -464,7 +480,7 @@ private class AdaptPlanCacheCases {
             commentHigh = base.commentHigh.takeIf { PointFamily.COMMENT_HIGH in present },
             pause = if (PointFamily.PAUSE in present) base.pause else VersionAdapter.PausePoints(emptyList(), null, null, null),
             homeTopBar = base.homeTopBar.takeIf { PointFamily.HOME_TOP_BAR in present },
-            mineVip = base.mineVip.takeIf { PointFamily.MINE_VIP in present },
+            mineVip = null,
             blockUpdate = base.blockUpdate.takeIf { PointFamily.BLOCK_UPDATE in present },
             dynamicTabs = base.dynamicTabs.takeIf { PointFamily.DYNAMIC_TABS in present },
             fullNumbers = base.fullNumbers.takeIf { PointFamily.FULL_NUMBERS in present },
@@ -479,7 +495,7 @@ private class AdaptPlanCacheCases {
     }
 
     fun `planned families record found or conclusive missing and unplanned ones stay not requested`() {
-        val result = resultWith(PointFamily.FULL_NUMBERS, PointFamily.MINE_VIP)
+        val result = resultWith(PointFamily.FULL_NUMBERS, PointFamily.HOME_TOP_BAR)
         val plan = plan(PointFamily.FULL_NUMBERS, PointFamily.BANNER)
         val run = SyncLocatorRun(plan)
         run.locate(PointFamily.FULL_NUMBERS) { result.fullNumbers }
@@ -487,15 +503,15 @@ private class AdaptPlanCacheCases {
         val coverage = VersionAdapter.coverageOf(result, run, plan, null)
         assertEquals(Attempt.FOUND, coverage.attempt(PointFamily.FULL_NUMBERS))
         assertEquals(Attempt.CONCLUSIVE_MISSING, coverage.attempt(PointFamily.BANNER))
-        // MINE_VIP 带着点，但没有任何覆盖证明，不能说「找到」：局部结果不是全量完成。
-        assertEquals(Attempt.NOT_REQUESTED, coverage.attempt(PointFamily.MINE_VIP))
+        // HOME_TOP_BAR 带着点，但没有任何覆盖证明，不能说「找到」：局部结果不是全量完成。
+        assertEquals(Attempt.NOT_REQUESTED, coverage.attempt(PointFamily.HOME_TOP_BAR))
         assertEquals(Attempt.NOT_REQUESTED, coverage.attempt(PointFamily.SPLASH_ADS))
     }
 
     fun `closing a feature and opening it again does not lose earlier coverage`() {
         // 第一轮：A、B 都启用。
-        val first = resultWith(PointFamily.FULL_NUMBERS, PointFamily.MINE_VIP)
-        val firstPlan = plan(PointFamily.FULL_NUMBERS, PointFamily.MINE_VIP, PointFamily.BANNER)
+        val first = resultWith(PointFamily.FULL_NUMBERS, PointFamily.HOME_TOP_BAR)
+        val firstPlan = plan(PointFamily.FULL_NUMBERS, PointFamily.HOME_TOP_BAR, PointFamily.BANNER)
         val firstRun = SyncLocatorRun(firstPlan)
         firstPlan.required.forEach { family -> firstRun.locate(family) { if (first.hasPoint(family)) "x" else null } }
         val firstCoverage = VersionAdapter.coverageOf(first, firstRun, firstPlan, null)
@@ -507,33 +523,33 @@ private class AdaptPlanCacheCases {
         secondRun.locate(PointFamily.FULL_NUMBERS) { second.fullNumbers }
         val secondCoverage = VersionAdapter.coverageOf(second, secondRun, secondPlan, firstCoverage)
         assertEquals(Attempt.FOUND, secondCoverage.attempt(PointFamily.FULL_NUMBERS))
-        assertEquals(Attempt.FOUND, secondCoverage.attempt(PointFamily.MINE_VIP))
+        assertEquals(Attempt.FOUND, secondCoverage.attempt(PointFamily.HOME_TOP_BAR))
         assertEquals(Attempt.CONCLUSIVE_MISSING, secondCoverage.attempt(PointFamily.BANNER))
         // 第三轮：B 重新开启——不需要补扫，直接复用。
-        val reopened = plan(PointFamily.FULL_NUMBERS, PointFamily.MINE_VIP, PointFamily.BANNER)
+        val reopened = plan(PointFamily.FULL_NUMBERS, PointFamily.HOME_TOP_BAR, PointFamily.BANNER)
         assertTrue(com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlanner.missing(secondCoverage, reopened).isEmpty())
         // 如果关闭期间点被丢掉了（例如缓存里没有），就不能再说「找到」，退回未请求并触发补扫。
         val dropped = resultWith(PointFamily.FULL_NUMBERS)
         val droppedCoverage = VersionAdapter.coverageOf(dropped, secondRun, secondPlan, firstCoverage)
-        assertEquals(Attempt.NOT_REQUESTED, droppedCoverage.attempt(PointFamily.MINE_VIP))
-        assertEquals(setOf(PointFamily.MINE_VIP), com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlanner.missing(droppedCoverage, plan(PointFamily.FULL_NUMBERS, PointFamily.MINE_VIP)))
+        assertEquals(Attempt.NOT_REQUESTED, droppedCoverage.attempt(PointFamily.HOME_TOP_BAR))
+        assertEquals(setOf(PointFamily.HOME_TOP_BAR), com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlanner.missing(droppedCoverage, plan(PointFamily.FULL_NUMBERS, PointFamily.HOME_TOP_BAR)))
     }
 
     fun `transient failure stays retryable and is retried by the next adaptation without forcing one`() {
-        val plan = plan(PointFamily.FULL_NUMBERS, PointFamily.MINE_VIP)
+        val plan = plan(PointFamily.FULL_NUMBERS, PointFamily.HOME_TOP_BAR)
         val result = resultWith()
         val run = SyncLocatorRun(plan)
         run.locate<String>(PointFamily.FULL_NUMBERS) { throw IllegalStateException("transient") }
-        run.locate<String>(PointFamily.MINE_VIP) { null }
+        run.locate<String>(PointFamily.HOME_TOP_BAR) { null }
         val coverage = VersionAdapter.coverageOf(result, run, plan, null)
         assertEquals(Attempt.RETRYABLE, coverage.attempt(PointFamily.FULL_NUMBERS))
-        assertEquals(Attempt.CONCLUSIVE_MISSING, coverage.attempt(PointFamily.MINE_VIP))
+        assertEquals(Attempt.CONCLUSIVE_MISSING, coverage.attempt(PointFamily.HOME_TOP_BAR))
         // 不会因为持久的环境问题让每次冷启动都重新适配。
         assertTrue(com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlanner.missing(coverage, plan).isEmpty())
         // 之后某轮该家族被裁剪：结论原样沿用，仍可重试。
-        val smaller = plan(PointFamily.MINE_VIP)
+        val smaller = plan(PointFamily.HOME_TOP_BAR)
         val smallerRun = SyncLocatorRun(smaller)
-        smallerRun.locate<String>(PointFamily.MINE_VIP) { null }
+        smallerRun.locate<String>(PointFamily.HOME_TOP_BAR) { null }
         val after = VersionAdapter.coverageOf(result, smallerRun, smaller, coverage)
         assertEquals(Attempt.RETRYABLE, after.attempt(PointFamily.FULL_NUMBERS))
     }
@@ -592,13 +608,13 @@ private class AdaptPlanCacheCases {
         val live = sharedFullNumbersQuickLocate
         val merged = requireNotNull(VersionAdapter.mergeRuntimeWithCached(live, cached))
         // 计划外的家族沿用缓存里的点和它的覆盖结论；计划内以实时为准。
-        assertEquals(cached.coverage!!.attempt(PointFamily.MINE_VIP), merged.coverage!!.attempt(PointFamily.MINE_VIP))
-        assertEquals(cached.mineVip, merged.mineVip)
+        assertEquals(cached.coverage!!.attempt(PointFamily.HOME_TOP_BAR), merged.coverage!!.attempt(PointFamily.HOME_TOP_BAR))
+        assertEquals(cached.homeTopBar, merged.mineVip)
         assertEquals(live.coverage!!.attempt(PointFamily.FULL_NUMBERS), merged.coverage!!.attempt(PointFamily.FULL_NUMBERS))
         // 旧缓存（覆盖范围未知）合并后只声明实时尝试过的家族。
         val legacyMerged = requireNotNull(VersionAdapter.mergeRuntimeWithCached(live, cached.copy(coverage = null)))
         assertEquals(live.coverage, legacyMerged.coverage)
-        assertEquals(cached.mineVip, legacyMerged.mineVip)
+        assertEquals(cached.homeTopBar, legacyMerged.mineVip)
     }
 
     fun verifyAllCases() {
