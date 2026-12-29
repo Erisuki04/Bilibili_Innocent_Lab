@@ -700,7 +700,6 @@ class MainActivity : SkinnedActivity() {
     internal var hostHomeCardVerticalDp = -1
     internal var hostBottomBarCompact = false
     internal var hostBottomBarIconOnly = false
-    internal var hostMineGarbDim = true
     internal var hostBottomBarBadgeAccent = false
     internal var hostWindowBlur = false
     internal var hostUiPowerSaving = true
@@ -4077,7 +4076,6 @@ class MainActivity : SkinnedActivity() {
         loadHostCardSettings(uiSettings)
         hostBottomBarCompact = uiSettings.bool(FeaturePreferences.HOST_BOTTOM_BAR_COMPACT)
         hostBottomBarIconOnly = uiSettings.bool(FeaturePreferences.HOST_BOTTOM_BAR_ICON_ONLY)
-        hostMineGarbDim = uiSettings.bool(FeaturePreferences.HOST_MINE_GARB_DIM)
         hostBottomBarBadgeAccent = uiSettings.bool(FeaturePreferences.HOST_BOTTOM_BAR_BADGE_ACCENT)
         hostWindowBlur = uiSettings.bool(FeaturePreferences.HOST_WINDOW_BLUR)
         hostUiPowerSaving = uiSettings.bool(FeaturePreferences.HOST_UI_POWER_SAVING)
