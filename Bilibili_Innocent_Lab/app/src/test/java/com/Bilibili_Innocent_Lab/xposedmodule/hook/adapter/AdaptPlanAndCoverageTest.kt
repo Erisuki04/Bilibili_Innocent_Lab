@@ -31,7 +31,6 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HomeTopBarFeatureInst
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HomeVerticalDetailFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HookEnvironment
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HookRegistrar
-import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MineVipFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PausedAdFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PgcAutoActivityPopupFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerInteractiveOverlayFeatureInstaller
@@ -336,7 +335,7 @@ private class AdaptPlanCatalogCases {
         val offPlan = plan(allOff())
         assertEquals(alwaysWithReason.keys, offPlan.required)
         assertEquals(alwaysWithReason.keys, offPlan.always)
-        assertEquals(AdaptPlanCatalog.specs.size - alwaysWithReason.size, offPlan.pruned.size)
+        assertEquals(PointFamily.entries.size - alwaysWithReason.size, offPlan.pruned.size)
         assertEquals(7L, offPlan.configRevision)
         assertTrue("最小配置确实裁掉了定位器", offPlan.pruned.size >= 20)
 
