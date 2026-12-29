@@ -125,8 +125,6 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerLandscapeElemen
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerToolbarElement
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerToolbarElementsFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MerchandiseFeatureInstaller
-import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MineVipFeatureInstaller
-import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MineComponentFilterFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PausedAdFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PgcAutoActivityPopupFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerPortraitFeatureInstaller
@@ -1534,43 +1532,6 @@ class HookEntry : XposedModule() {
                                 prefs.getBoolean(FeaturePreferences.HOST_BOTTOM_BAR_TOUCH_GLOW, false))
                     ),
                     topBarFxInstaller
-                )
-            )
-
-            featureInstallCoordinator.installAll(
-                listOf(
-                    MineVipFeatureInstaller(
-                        enabled = prefs.getBoolean(FeaturePreferences.HIDE_MINE_VIP, false),
-                        keepSpace = prefs.getBoolean(
-                            FeaturePreferences.KEEP_MINE_VIP_SPACE,
-                            false
-                        ),
-                        point = hostAdaptResult?.mineVip
-                    )
-                )
-            )
-
-            featureInstallCoordinator.installAll(
-                listOf(
-                    MineComponentFilterFeatureInstaller(
-                        rules = prefs.getString(
-                            FeaturePreferences.MINE_COMPONENT_HIDDEN_RULES,
-                            ""
-                        ).orEmpty(),
-                        hiddenIds = prefs.getString(
-                            FeaturePreferences.MINE_COMPONENT_HIDDEN_IDS,
-                            ""
-                        ).let { raw ->
-                            if (raw.isNullOrBlank()) emptyList()
-                            else raw.split(LIST_SPLIT_REGEX).filter { it.isNotBlank() }
-                        },
-                        selectors = prefs.getString(
-                            FeaturePreferences.MINE_COMPONENT_HIDDEN_SELECTORS,
-                            ""
-                        ).orEmpty(),
-                        points = hostAdaptResult?.mineComponents,
-                        accountMinePoints = hostAdaptResult?.mineAccountMine
-                    )
                 )
             )
 
