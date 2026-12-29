@@ -35,7 +35,7 @@ internal object ProtocolFingerprintBuilder {
 
     internal val PROTOCOL_FINGERPRINT_FAMILIES = listOf(
         PointFamily.HOME_RECOMMEND_FEED, PointFamily.VIDEO_RELATE, PointFamily.COMMENT_FILTER,
-        PointFamily.PLAYER_QUALITY, PointFamily.SPLASH_ADS, PointFamily.MINE_ACCOUNT_MINE
+        PointFamily.PLAYER_QUALITY, PointFamily.SPLASH_ADS
     )
 
     internal data class ProtocolFingerprint(val value: String, val evidenceCount: Int, val liveResolvedCount: Int = 0) {
@@ -103,7 +103,7 @@ internal object ProtocolFingerprintBuilder {
 
     internal fun buildProtocolStructureFingerprint(
         loader: ClassLoader, home: HomeRecommendFeedPoints?, relate: VideoRelatePoints?,
-        comment: CommentFilterPoints?, quality: PlayerQualityPoints?, splash: SplashAdPoints?, mine: MineAccountMinePoints?
+        comment: CommentFilterPoints?, quality: PlayerQualityPoints?, splash: SplashAdPoints?
     ): ProtocolFingerprint {
         val descriptors = linkedSetOf<String>()
         var liveResolved = 0
@@ -157,28 +157,16 @@ internal object ProtocolFingerprintBuilder {
             add("story.destroy", s.ownerOnDestroy); add("story.integer", s.integerDefaultMethod); add("story.policy", s.policyMethod)
             add("story.resource", s.resourceSelectionMethod); add("story.match", s.matchPreferenceMethod)
         }
-        mine?.let { descriptors += "mine.account:${it.accountMineClass}:section=${it.sectionListV2Field}:builders=${it.buildMethods.size}" }
         val digest = sha256Prefix(descriptors.sorted().joinToString("\n"), 24)
         return ProtocolFingerprint("protocol-v1:${descriptors.size}:$digest", descriptors.size, liveResolved)
     }
 
     internal fun verifyProtocolFingerprint(loader: ClassLoader, previous: AdaptResult): String? {
         val computed = buildProtocolStructureFingerprint(
-            loader, previous.homeRecommendFeed, previous.videoRelate, previous.commentFilter, previous.playerQuality, previous.splashAds, previous.mineAccountMine
+            loader, previous.homeRecommendFeed, previous.videoRelate, previous.commentFilter, previous.playerQuality, previous.splashAds
         )
         if (computed.evidenceCount <= 0) return null
-        var liveVerified = computed.liveResolvedCount
-        previous.mineAccountMine?.let { mine ->
-            var cur: Class<*>? = loader.cls(mine.accountMineClass) ?: return null
-            var hasSection = false
-            while (cur != null && !hasSection) {
-                hasSection = Lookup.declaredFields(cur, true) { !it.isStatic && it.name == mine.sectionListV2Field }.isNotEmpty()
-                cur = cur.superclass
-            }
-            if (!hasSection || mine.buildMethods.any { resolveProtocolMethod(loader, it) == null }) return null
-            liveVerified++
-        }
-        return computed.value.takeIf { liveVerified > 0 }
+        return computed.value.takeIf { computed.liveResolvedCount > 0 }
     }
 
     internal fun rebindRepackedCache(
