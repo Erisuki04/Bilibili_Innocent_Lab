@@ -1010,7 +1010,7 @@ internal class HostBackgroundPages(
         private val favoriteIconNames = setOf("icon_1", "icon_2", "icon_3")
         private val listNames = setOf("recyclerView", "recycler_view", "dy_list", "recycler", "list", "opus_dy_list")
         private val sectionNames = setOf("sticky_container", "sub_sticky_container", "tab_recyclerView", "top_bar", "dy_app_bar", "dy_sticky_group")
-        private val chromeNames = setOf("main_top_layout", "nav_top_bar", "top_bar", "mine_top_view", "fake_input_layout", "cmt3_page_title_container")
+        private val chromeNames = setOf("main_top_layout", "nav_top_bar", "top_bar", "fake_input_layout", "cmt3_page_title_container")
         private val protectedNames = setOf("splash_layout", "splash_container", "video_container", "video_area", "control_container", "player_wrapper", "video_cover_wrapper",
             "story_activity_root", "story_fragment_root", "story_list_item_container", "story_list_item_controller", "story_list_item_controller_image", "story_landscape",
             "cover", "cover_layout", "video_cover", "iv_cover", "cover_image", "image_cover", "cover_container", "thumbnail", "pic", "banner", "dy_tab_layout",
