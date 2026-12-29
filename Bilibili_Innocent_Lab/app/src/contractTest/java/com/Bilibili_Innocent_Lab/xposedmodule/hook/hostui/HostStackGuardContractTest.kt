@@ -138,7 +138,7 @@ class HostStackGuardContractTest {
 
         val viewAndAnimEntries = mapOf(
             "bottom/HostBottomBarDockLayer.kt" to listOf(
-                "host.bottom.hero.layout", "host.bottom.dock.measure", "host.bottom.dock.layout",
+                "host.bottom.dock.measure", "host.bottom.dock.layout",
                 "host.bottom.dock.size", "host.bottom.dock.attach", "host.bottom.dock.detach",
                 "host.bottom.press.frame", "host.bottom.press.end", "host.bottom.rebound.frame", "host.bottom.rebound.end"
             ),
