@@ -56,9 +56,6 @@ internal object HostHookPointCatalog {
         publicFamilyPoint("home.components.render", PointFamily.HOME_COMPONENTS, "home.component.spec"),
         publicFamilyPoint("home.dynamic_tabs.list", PointFamily.DYNAMIC_TABS, "home.dynamic_tabs.spec"),
         publicFamilyPoint("home.story_feed.item", PointFamily.STORY_FEED, "home.story.item"),
-        publicFamilyPoint("mine.components.item", PointFamily.MINE_COMPONENTS, "mine.component.spec"),
-        publicFamilyPoint("mine.account.info", PointFamily.MINE_ACCOUNT_MINE, "mine.account.spec"),
-        publicFamilyPoint("mine.vip.badge", PointFamily.MINE_VIP, "mine.vip.spec"),
         publicFamilyPoint("player.status_bar.render", PointFamily.PLAYER_STATUS_BAR, "player.status_bar.spec"),
         publicFamilyPoint("player.portrait.layout", PointFamily.PLAYER_PORTRAIT, "player.portrait.spec"),
         publicFamilyPoint("player.overlays.bind", PointFamily.PLAYER_INTERACTIVE_OVERLAYS, "player.overlays.spec"),
@@ -112,7 +109,6 @@ internal object HostHookPointCatalog {
         ),
 
         // 显式不可导出敏感点（内部依赖入口与核心安全边界）
-        nonExportable("mine.entry.anchor", PointFamily.MINE_ENTRY, "内部定位锚点仅作 MINE_COMPONENTS 依赖闭包，不向插件直接暴露"),
         nonExportable("core.terms.admission", null, "用户条款与 Admission 门禁禁止插件访问"),
         nonExportable("core.plugin.bootstrap", null, "插件装配与签名验真边界禁止插件访问"),
         nonExportable("core.plugin.revocation", null, "安全撤销与版本下限边界禁止插件访问"),

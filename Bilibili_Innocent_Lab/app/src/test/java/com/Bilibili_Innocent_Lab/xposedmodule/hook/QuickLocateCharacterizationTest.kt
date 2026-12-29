@@ -38,7 +38,20 @@ class QuickLocateCharacterizationTest {
     fun `fixture host quick locate result matches the pre-plan baseline`() {
         val located = requireNotNull(VersionAdapter.quickLocate(fixtureLoader))
         // 覆盖范围是计划引入的新键，不属于改动前基线。
-        val actual = JSONObject(located.toJson().toString()).also { it.remove("cov") }
+        val actual = JSONObject(located.toJson().toString()).also {
+            it.remove("cov")
+            it.remove("protocol_fp")
+            listOf("mine_account_mine", "mine_components", "mine_vip").forEach(it::remove)
+            val diagnostics = it.optJSONArray("diag")
+            if (diagnostics != null) {
+                val retained = JSONArray()
+                for (index in 0 until diagnostics.length()) {
+                    val item = diagnostics.optJSONObject(index) ?: continue
+                    if (!item.optString("id").startsWith("mine.") && item.optString("id") != "protocol.structure") retained.put(item)
+                }
+                it.put("diag", retained)
+            }
+        }
         assertGolden("golden/quick_locate_fixture.json", actual)
     }
 

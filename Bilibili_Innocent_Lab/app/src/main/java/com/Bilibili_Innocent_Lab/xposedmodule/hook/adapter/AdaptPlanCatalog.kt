@@ -8,8 +8,18 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptAssistGate.Attem
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.config.HookConfigSource
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.FeaturePreferences as P
 
-/** 「功能 → 定位家族 → 共享依赖 → 最晚安装时机」唯一映射；未登记家族一律常开（失效安全）。 */
+/** 「功能 → 定位家族 → 共享依赖 → 最晚安装时机」唯一映射；未知家族 fail-open，显式退役家族除外。 */
 internal object AdaptPlanCatalog {
+    /** 已完整退役的 Mine 页面定位家族：不进入扫描计划，也不接受插件扩展需求。 */
+    val retiredFamilies: Set<PointFamily> = setOf(
+        PointFamily.MINE_ENTRY,
+        PointFamily.MINE_VIP,
+        PointFamily.MINE_COMPONENTS,
+        PointFamily.MINE_ACCOUNT_MINE
+    )
+    val activeFamilies: Set<PointFamily> = PointFamily.entries.filterNotTo(linkedSetOf()) { it in retiredFamilies }
+    fun isRetired(family: PointFamily): Boolean = family in retiredFamilies
+
     enum class Latest { INSTALL_CHAIN, RESIDENT_SCAN, RUNTIME_FLAG }
 
     sealed interface Signal {
@@ -77,8 +87,6 @@ internal object AdaptPlanCatalog {
             Reader("free_copy.comment", Gate.Always, Latest.RUNTIME_FLAG, "同 COMMENT_LOW；usableCache 要求 high 存在"),
             gated("CommentTopologyFeatureInstaller.highBindPoint", Flag(P.REPLY_TOPOLOGY_ENABLED))
         ), evidence = "HookEntry adaptResult.commentHigh; CommentTopologyFeatureInstaller(highBindPoint)"),
-        Spec(PointFamily.MINE_ENTRY, listOf(resident("MineComponentFilterFeatureInstaller", "MINE_COMPONENTS 定位依赖")),
-            evidence = "locateMineComponents(loader, mine)"),
         singleFlag(PointFamily.PAUSE, "PausedAdFeatureInstaller", HookEntry.PREF_ENABLED, defaultOn = true, evidence = "PausedAdFeatureInstaller(points = pause)"),
         singleFlag(PointFamily.BANNER, "HomeBannerFeatureInstaller", HookEntry.PREF_BANNER_ENABLED, defaultOn = true, evidence = "HomeBannerFeatureInstaller(point = banner)"),
         Spec(PointFamily.HOME_TOP_BAR, listOf(
@@ -86,7 +94,6 @@ internal object AdaptPlanCatalog {
             gated("HomeTopBarFeatureInstaller", Flag(P.HIDE_HOME_GAME_MENU), Flag(P.HIDE_HOME_SEARCH_DEFAULT_WORD)),
             resident("HostTopBarFxFeatureInstaller", "顶栏材质/光效无条件读取")
         ), evidence = "HomeTopTabCenteringHooks / HomeTopBarFeatureInstaller / HostTopBarFxFeatureInstaller"),
-        singleFlag(PointFamily.MINE_VIP, "MineVipFeatureInstaller", P.HIDE_MINE_VIP, refines = setOf(P.KEEP_MINE_VIP_SPACE), evidence = "MineVipFeatureInstaller(point = mineVip)"),
         singleFlag(PointFamily.BLOCK_UPDATE, "BlockUpdateFeatureInstaller", P.BLOCK_APP_UPDATE, note = "与 BLOCK_UPDATE 同一开关", evidence = "BlockUpdateFeatureInstaller(point = blockUpdate)"),
         Spec(PointFamily.DYNAMIC_TABS, listOf(gated("DynamicTabsFeatureInstaller", *flags(P.HIDE_DYNAMIC_CITY_TAB, P.HIDE_DYNAMIC_SCHOOL_TAB, P.PREFER_DYNAMIC_VIDEO_TAB))),
             evidence = "DynamicTabsFeatureInstaller(point = dynamicTabs)"),
@@ -119,10 +126,6 @@ internal object AdaptPlanCatalog {
         ), evidence = "VideoRelateFilterFeatureInstaller / SectionPickFeatureInstaller"),
         Spec(PointFamily.HOME_TABS, listOf(resident("HomeTabFilterFeatureInstaller", "扫描面常开")), evidence = "HomeTabFilterFeatureInstaller(points = homeTabs)"),
         Spec(PointFamily.HOME_COMPONENTS, listOf(resident("HomeComponentFilterFeatureInstaller", "扫描面常开")), evidence = "HomeComponentFilterFeatureInstaller(points = homeComponents)"),
-        Spec(PointFamily.MINE_COMPONENTS, listOf(resident("MineComponentFilterFeatureInstaller", "scan/filter 常开")),
-            dependsOn = setOf(PointFamily.MINE_ENTRY), evidence = "MineComponentFilterFeatureInstaller(points = mineComponents)"),
-        Spec(PointFamily.MINE_ACCOUNT_MINE, listOf(resident("MineComponentFilterFeatureInstaller", "accountMine 常开")),
-            evidence = "MineComponentFilterFeatureInstaller(accountMinePoints = mineAccountMine)"),
         Spec(PointFamily.STORY_FEED, listOf(gated("StoryPurifyFeatureInstaller", *flags(
             P.REMOVE_STORY_ADS, P.REMOVE_STORY_LIVE, P.REMOVE_STORY_GAMES, P.REMOVE_STORY_BANGUMI, P.REMOVE_STORY_COURSES,
             P.REMOVE_STORY_SHORT_DRAMA, P.REMOVE_STORY_SHOPPING, P.REMOVE_STORY_MOVIES, P.REMOVE_STORY_DOCUMENTARIES,
@@ -155,13 +158,14 @@ internal object AdaptPlanCatalog {
 
     private val byFamily: Map<PointFamily, Spec> = specs.associateBy(Spec::family)
     fun spec(family: PointFamily): Spec? = byFamily[family]
-    val alwaysFamilies: Set<PointFamily> = closure(PointFamily.entries.filterTo(linkedSetOf()) { byFamily[it]?.always != false })
+    val alwaysFamilies: Set<PointFamily> = closure(activeFamilies.filterTo(linkedSetOf()) { byFamily[it]?.always != false })
 
     internal fun closure(seed: Set<PointFamily>, specOf: (PointFamily) -> Spec? = ::spec): Set<PointFamily> {
         val result = linkedSetOf<PointFamily>()
         val pending = ArrayDeque(seed)
         while (pending.isNotEmpty()) {
             val f = pending.removeFirst()
+            if (f in retiredFamilies) continue
             if (result.add(f)) specOf(f)?.dependsOn?.forEach(pending::add)
         }
         return result
@@ -173,13 +177,14 @@ internal object AdaptPlanner {
     fun build(config: HookConfigSource, specOf: (PointFamily) -> AdaptPlanCatalog.Spec? = AdaptPlanCatalog::spec): AdaptPlan {
         val requesters = linkedMapOf<PointFamily, MutableList<String>>()
         for (f in PointFamily.entries) {
+            if (AdaptPlanCatalog.isRetired(f)) continue
             val s = specOf(f)
             if (s == null) { requesters.getOrPut(f, ::mutableListOf) += "unmapped(fail-open)"; continue }
             s.readers.filter { it.active(config) }.forEach { requesters.getOrPut(f, ::mutableListOf) += it.installer }
         }
         val required = AdaptPlanCatalog.closure(requesters.keys, specOf)
         required.filter { it !in requesters }.forEach { requesters[it] = mutableListOf("dependency") }
-        val always = PointFamily.entries.filterTo(linkedSetOf()) { specOf(it)?.always != false }
+        val always = AdaptPlanCatalog.activeFamilies.filterTo(linkedSetOf()) { specOf(it)?.always != false }
         return AdaptPlan(config.revision, required, AdaptPlanCatalog.closure(always, specOf), requesters)
     }
 

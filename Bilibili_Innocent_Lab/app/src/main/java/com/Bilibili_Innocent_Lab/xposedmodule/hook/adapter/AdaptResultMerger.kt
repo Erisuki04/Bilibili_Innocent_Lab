@@ -19,6 +19,15 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.locators.MediaQuality
  */
 internal object AdaptResultMerger {
 
+    /** 旧缓存仍可能含有 Mine 字段；它们不能重新进入当前运行结果。 */
+    private fun withoutRetiredMine(result: AdaptResult): AdaptResult = result.copy(
+        mineEntry = null,
+        mineVip = null,
+        mineComponents = null,
+        mineAccountMine = null,
+        coverage = result.coverage?.without(AdaptPlanCatalog.retiredFamilies),
+        diagnostics = result.diagnostics.filterNot { it.id.startsWith("mine.") }
+    )
     internal fun adaptDecision(
         usable: AdaptResult?, refreshRequested: Boolean,
         coverageMissing: Set<PointFamily>, staleDomains: Set<AdaptDomain> = emptySet()
@@ -29,63 +38,65 @@ internal object AdaptResultMerger {
     }
 
     internal fun mergeRuntimeWithCached(runtime: AdaptResult?, rawCached: AdaptResult?): AdaptResult? {
+        val live = runtime?.let(::withoutRetiredMine)
         val cached = rawCached?.let {
             val stale = AdaptDomainCatalog.staleDomains(it.domainRuleVersions)
-            if (stale.isEmpty()) it else it.withoutDomains(stale)
+            withoutRetiredMine(if (stale.isEmpty()) it else it.withoutDomains(stale))
         }
-        if (runtime == null) return cached
-        if (cached == null) return runtime
+        if (live == null) return cached
+        if (cached == null) return live
         val retainedQuickLocateIds = DexFeatureRegistry.quickLocateMissingRetainedDiagnosticIds
-        val mergedDiagnostics = (runtime.diagnostics.asSequence().map { it.id } + cached.diagnostics.asSequence().map { it.id })
+        val mergedDiagnostics = (live.diagnostics.asSequence().map { it.id } + cached.diagnostics.asSequence().map { it.id })
             .distinct().mapNotNull { id ->
-                val live = runtime.diagnosticsById[id]
+                val liveDiagnostic = live.diagnosticsById[id]
                 val stored = cached.diagnosticsById[id]
                 when {
-                    live == null -> stored
-                    stored == null -> live
-                    live.state == AdaptState.NOT_APPLICABLE && live.detail == VersionAdapter.PLAN_NOT_REQUESTED -> stored
-                    live.state == AdaptState.NOT_REQUESTED -> live
-                    stored.state == AdaptState.FOUND && live.state != AdaptState.FOUND -> stored
+                    liveDiagnostic == null -> stored
+                    stored == null -> liveDiagnostic
+                    liveDiagnostic.state == AdaptState.NOT_APPLICABLE && liveDiagnostic.detail == VersionAdapter.PLAN_NOT_REQUESTED -> stored
+                    liveDiagnostic.state == AdaptState.NOT_REQUESTED -> liveDiagnostic
+                    stored.state == AdaptState.FOUND && liveDiagnostic.state != AdaptState.FOUND -> stored
                     id.startsWith(AdaptAssistGate.ID_PREFIX) && stored.state == AdaptState.FOUND -> stored
-                    id == KotlinDefaultWordsLocator.DIAGNOSTIC && runtime.homeTopBar?.kotlinDefaultWords == null && stored.state == AdaptState.MISSING -> stored
-                    id in retainedQuickLocateIds && stored.state == AdaptState.MISSING && live.state == AdaptState.NOT_APPLICABLE && live.detail == "quick-locate" -> stored
-                    else -> live
+                    id == KotlinDefaultWordsLocator.DIAGNOSTIC && live.homeTopBar?.kotlinDefaultWords == null && stored.state == AdaptState.MISSING -> stored
+                    id in retainedQuickLocateIds && stored.state == AdaptState.MISSING && liveDiagnostic.state == AdaptState.NOT_APPLICABLE && liveDiagnostic.detail == "quick-locate" -> stored
+                    else -> liveDiagnostic
                 }
             }.toList()
-        val draft = AdaptResultDraft.from(runtime).apply {
+        val draft = AdaptResultDraft.from(live).apply {
             biliVersionCode = cached.biliVersionCode
             ts = cached.ts
             hostFingerprint = cached.hostFingerprint
             diagnostics = mergedDiagnostics
             dexSourceFingerprint = cached.dexSourceFingerprint
-            coverage = AdaptCoverage.merge(runtime.coverage, cached.coverage)
+            coverage = AdaptCoverage.merge(live.coverage, cached.coverage)?.without(AdaptPlanCatalog.retiredFamilies)
             domainRuleVersions = cached.domainRuleVersions
         }
-        SyncFamilyRegistry.mergeAll(runtime, cached, draft)
+        SyncFamilyRegistry.mergeAll(live, cached, draft)
         // 显式保留 pause.apiEntry 与 commentPurify 合并契约锚点
-        val mergedPauseRequests = (runtime.pause.requestMethods + cached.pause.requestMethods).distinct()
+        val mergedPauseRequests = (live.pause.requestMethods + cached.pause.requestMethods).distinct()
         draft.pause = PausePoints(
             requestMethods = mergedPauseRequests,
-            legacyCallback = if (mergedPauseRequests.isEmpty()) runtime.pause.legacyCallback ?: cached.pause.legacyCallback else null,
-            panelShow = runtime.pause.panelShow ?: cached.pause.panelShow,
-            countdown = runtime.pause.countdown ?: cached.pause.countdown,
-            apiEntry = runtime.pause.apiEntry ?: cached.pause.apiEntry
+            legacyCallback = if (mergedPauseRequests.isEmpty()) live.pause.legacyCallback ?: cached.pause.legacyCallback else null,
+            panelShow = live.pause.panelShow ?: cached.pause.panelShow,
+            countdown = live.pause.countdown ?: cached.pause.countdown,
+            apiEntry = live.pause.apiEntry ?: cached.pause.apiEntry
         )
-        draft.commentPurify = mergeCommentPurify(runtime.commentPurify, cached.commentPurify)
-        DexFeatureRegistry.mergeAll(runtime, cached, draft)
+        draft.commentPurify = mergeCommentPurify(live.commentPurify, cached.commentPurify)
+        DexFeatureRegistry.mergeAll(live, cached, draft)
         return applyStartupExclusions(draft.build())
     }
 
     internal fun applyStartupExclusions(result: AdaptResult): AdaptResult {
-        if (result.startupExcluded.isEmpty()) return result
-        val draft = AdaptResultDraft.from(result)
-        SyncFamilyRegistry.stripStartupExcluded(result.startupExcluded, draft)
-        draft.diagnostics = result.diagnostics.map { d ->
-            if (d.id == "protocol.structure" || StartupAdapterPlan.diagnosticFamily(d.id)?.name in result.startupExcluded) {
+        val clean = withoutRetiredMine(result)
+        if (clean.startupExcluded.isEmpty()) return clean
+        val draft = AdaptResultDraft.from(clean)
+        SyncFamilyRegistry.stripStartupExcluded(clean.startupExcluded, draft)
+        draft.diagnostics = clean.diagnostics.map { d ->
+            if (d.id == "protocol.structure" || StartupAdapterPlan.diagnosticFamily(d.id)?.name in clean.startupExcluded) {
                 d.copy(state = AdaptState.NOT_REQUESTED, detail = "startup-not-requested")
             } else d
         }
-        return draft.build()
+        return withoutRetiredMine(draft.build())
     }
 
     internal fun mergePlayerQuality(live: PlayerQualityPoints?, cached: PlayerQualityPoints?): PlayerQualityPoints? {

@@ -540,10 +540,6 @@
    "state": "NOT_APPLICABLE"
   },
   {
-   "id": "mine.entry",
-   "state": "MISSING"
-  },
-  {
    "id": "paused.request",
    "state": "NOT_APPLICABLE"
   },
@@ -572,11 +568,6 @@
   {
    "detail": "view=tv.danmaku.bili.ui.main2.basic.BaseMainFrameFragment#onViewCreated(android.view.View,android.os.Bundle),words=2",
    "id": "home.top_bar.search",
-   "state": "FOUND"
-  },
-  {
-   "detail": "resume=tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment#onResume(),binding=stableBinding,root=tv.danmaku.bili.ui.main2.mine.modularvip.TestVipBinding#getRoot()",
-   "id": "mine.vip",
    "state": "FOUND"
   },
   {
@@ -631,11 +622,6 @@
   {
    "detail": "androidx.fragment.app.Fragment#onViewCreated(android.view.View,android.os.Bundle)",
    "id": "home.components",
-   "state": "FOUND"
-  },
-  {
-   "detail": "lists=1,titles=1,legacy=0",
-   "id": "mine.components",
    "state": "FOUND"
   },
   {
@@ -711,11 +697,6 @@
   {
    "detail": "contract=splash-v1,lists=3,signals=7",
    "id": "splash.ads",
-   "state": "FOUND"
-  },
-  {
-   "detail": "protocol-v1:92:352473c3b735f3e9814e5c31",
-   "id": "protocol.structure",
    "state": "FOUND"
   },
   {
@@ -948,83 +929,6 @@
     ]
    }
   ]
- },
- "mine_account_mine": {
-  "account_mine": "tv.danmaku.bili.ui.main2.api.AccountMine",
-  "build": [
-   {
-    "cls": "tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment",
-    "m": "bind",
-    "params": [
-     "tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment",
-     "tv.danmaku.bili.ui.main2.api.AccountMine"
-    ]
-   }
-  ],
-  "group": "com.bilibili.lib.homepage.mine.MenuGroup",
-  "group_items": "itemList",
-  "group_title": "title",
-  "item": "com.bilibili.lib.homepage.mine.MenuGroup$Item",
-  "item_id": "id",
-  "item_local_show": "localShow",
-  "item_title": "title",
-  "item_uri": "uri",
-  "item_visible": "visible",
-  "live_tip": "liveTip",
-  "section_button": "button",
-  "sections": "sectionListV2",
-  "vip_section_right": "vipSectionRight"
- },
- "mine_components": {
-  "group_titles": [
-   {
-    "cls": "com.bilibili.lib.homepage.mine.MenuGroupV2",
-    "m": "getTitle",
-    "params": []
-   }
-  ],
-  "ids": [
-   {
-    "cls": "com.bilibili.lib.homepage.mine.MenuGroupV2$Item",
-    "m": "getId",
-    "params": []
-   }
-  ],
-  "lists": [
-   {
-    "cls": "com.bilibili.lib.homepage.mine.MenuGroupV2",
-    "m": "getItemList",
-    "params": []
-   }
-  ],
-  "titles": [
-   {
-    "cls": "com.bilibili.lib.homepage.mine.MenuGroupV2$Item",
-    "m": "getTitle",
-    "params": []
-   }
-  ],
-  "uris": [
-   {
-    "cls": "com.bilibili.lib.homepage.mine.MenuGroupV2$Item",
-    "m": "getUri",
-    "params": []
-   }
-  ]
- },
- "mine_vip": {
-  "binding": "stableBinding",
-  "resume": {
-   "cls": "tv.danmaku.bili.ui.main2.mine.HomeUserCenterFragment",
-   "m": "onResume",
-   "params": [],
-   "vf": "vipManager"
-  },
-  "root": {
-   "cls": "tv.danmaku.bili.ui.main2.mine.modularvip.TestVipBinding",
-   "m": "getRoot",
-   "params": []
-  }
  },
  "pause": {
   "requests": []
@@ -1291,7 +1195,6 @@
    }
   ]
  },
- "protocol_fp": "protocol-v1:92:352473c3b735f3e9814e5c31",
  "splash_ads": {
   "getters": [
    {

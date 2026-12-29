@@ -2482,8 +2482,7 @@ class VersionAdapterTest {
             relate = null,
             comment = null,
             quality = null,
-            splash = null,
-            mine = null
+            splash = null
         )
         assertEquals(4, computed.evidenceCount)
         assertEquals(3, computed.liveResolvedCount)

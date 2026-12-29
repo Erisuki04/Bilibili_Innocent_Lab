@@ -29,11 +29,16 @@ internal enum class PointFamily(val key: String) {
 /** 由安装链配置快照生成的不可变定位计划（只增不减）。 */
 internal class AdaptPlan internal constructor(
     val configRevision: Long,
-    val required: Set<PointFamily>,
-    val always: Set<PointFamily>,
-    private val requesters: Map<PointFamily, List<String>> = emptyMap()
+    required: Set<PointFamily>,
+    always: Set<PointFamily>,
+    requesters: Map<PointFamily, List<String>> = emptyMap()
 ) {
-    init { require(always.all { it in required }) { "always 必须是 required 的子集" } }
+    /** 即使调用方手工构造计划，也不能重新启用已退役的 Mine 定位家族。 */
+    val required: Set<PointFamily> = required.filterNotTo(linkedSetOf(), AdaptPlanCatalog::isRetired)
+    val always: Set<PointFamily> = always.filterNotTo(linkedSetOf(), AdaptPlanCatalog::isRetired)
+    private val requesters: Map<PointFamily, List<String>> = requesters.filterKeys { !AdaptPlanCatalog.isRetired(it) }
+
+    init { require(this.always.all { it in this.required }) { "always 必须是 required 的子集" } }
 
     fun needs(family: PointFamily): Boolean = family in required
     val pruned: Set<PointFamily> get() = PointFamily.entries.toSet() - required
@@ -61,8 +66,8 @@ internal class AdaptPlan internal constructor(
 
     companion object {
         fun full(configRevision: Long = 0L): AdaptPlan = AdaptPlan(
-            configRevision, PointFamily.entries.toSet(), AdaptPlanCatalog.alwaysFamilies,
-            PointFamily.entries.associateWith { listOf("full-plan") }
+            configRevision, AdaptPlanCatalog.activeFamilies, AdaptPlanCatalog.alwaysFamilies,
+            AdaptPlanCatalog.activeFamilies.associateWith { listOf("full-plan") }
         )
     }
 }
@@ -156,8 +161,11 @@ internal class SyncLocatorRun(
     }
 
     fun <T> locateOrCarry(family: PointFamily, prior: T?, previous: AdaptCoverage?, found: (T) -> Boolean = { true }, block: () -> T?): T? =
-        if (plan.needs(family)) locate(family, found, block)
-        else prior.takeIf { (previous?.attempt(family) ?: Attempt.NOT_REQUESTED) != Attempt.NOT_REQUESTED }
+        when {
+            AdaptPlanCatalog.isRetired(family) -> null
+            plan.needs(family) -> locate(family, found, block)
+            else -> prior.takeIf { (previous?.attempt(family) ?: Attempt.NOT_REQUESTED) != Attempt.NOT_REQUESTED }
+        }
 
     fun coverage(): AdaptCoverage = AdaptCoverage(attempts)
     fun attemptOf(family: PointFamily): Attempt = attempts[family] ?: Attempt.NOT_REQUESTED

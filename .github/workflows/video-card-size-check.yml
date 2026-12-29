@@ -5,6 +5,7 @@ on:
     branches:
       - feat/video-card-size
       - cleanup/verified-features
+      - fix/restore-original-mine-page
     paths:
       - 'Bilibili_Innocent_Lab/app/src/**'
       - '.github/workflows/video-card-size-check.yml'

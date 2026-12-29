@@ -209,10 +209,16 @@ class AdaptPlanAndLifecycleContractTest {
         val byProperty = wiring.entries.associate { it.value.property to it.key }
         val unknown = referenced.filter { it !in byProperty && it !in outsidePlan }
         assertTrue("安装链读取了目录之外的定位结果字段 $unknown：先为它们登记读取者再改 HookEntry", unknown.isEmpty())
-        // 每个同步家族要么确有读取者，要么（仅 MINE_ENTRY）只是另一个家族的定位依赖。
+        // Mine-page hooks are retired; their adaptation results must have no registered readers or scan plan.
         val unread = byProperty.filterKeys { it !in referenced }.values
-        assertEquals(setOf(PointFamily.MINE_ENTRY), unread.toSet())
-        assertTrue(AdaptPlanCatalog.spec(PointFamily.MINE_ENTRY)!!.readers.all { it.gate == AdaptPlanCatalog.Gate.Always })
+        assertEquals(
+            setOf(PointFamily.MINE_ENTRY, PointFamily.MINE_VIP, PointFamily.MINE_COMPONENTS, PointFamily.MINE_ACCOUNT_MINE),
+            unread.toSet()
+        )
+        assertTrue(
+            listOf(PointFamily.MINE_ENTRY, PointFamily.MINE_VIP, PointFamily.MINE_COMPONENTS, PointFamily.MINE_ACCOUNT_MINE)
+                .all { AdaptPlanCatalog.spec(it) == null }
+        )
 
         assertTrue(entry.contains("val videoSemanticJudge = semanticJudge(\n                FeaturePreferences.VIDEO_SEMANTIC_FILTER_ENABLED,\n                FeaturePreferences.VIDEO_SEMANTIC_FILTER_RULES,"))
         assertTrue(entry.contains("val commentSemanticJudge = semanticJudge(\n                FeaturePreferences.COMMENT_SEMANTIC_FILTER_ENABLED,\n                FeaturePreferences.COMMENT_SEMANTIC_FILTER_RULES,"))
@@ -221,7 +227,7 @@ class AdaptPlanAndLifecycleContractTest {
         val gatedReaders = AdaptPlanCatalog.specs.flatMap { spec ->
             spec.readers.filter { it.gate is AdaptPlanCatalog.Gate.AnyOf }.map { spec.family to it }
         }
-        assertTrue(gatedReaders.size > 25)
+        assertTrue(gatedReaders.size > 20)
         val checked = mutableSetOf<String>()
         for ((family, reader) in gatedReaders) {
             val className = reader.installer.split('.').first()
@@ -474,4 +480,40 @@ class AdaptPlanAndLifecycleContractTest {
         val featureInstaller: String by lazy { HookEntrySource.featureInstaller() }
         val registryFile: String by lazy { VersionAdapterSource.file("DexFeatureAdapter") }
     }
+    @Test
+    fun `mine page remains entirely host-owned after retiring module hooks`() {
+        val entry = SourceContract.read("hook/HookEntry.kt")
+        val privacy = SourceContract.read("hook/feature/privacy/PrivacyFeatureRuntime.kt")
+        val library = SourceContract.read("hook/feature/privacy/GuestLibraryHostHooks.kt")
+        val roaming = SourceContract.read("hook/RoamingCompatHook.kt")
+        val bottomDock = SourceContract.read("hook/hostui/bottom/HostBottomBarDockLayer.kt")
+        val backgroundPages = SourceContract.read("hook/hostui/background/HostBackgroundPages.kt")
+        val settingsCard = SourceContract.read("ui/activity/SettingsCardSections.kt")
+        val settingsSections = SourceContract.read("ui/activity/PurifySettingsSections.kt")
+
+        listOf("MineVipFeatureInstaller(", "MineComponentFilterFeatureInstaller(").forEach {
+            assertFalse("HookEntry must not install $it", entry.contains(it))
+        }
+        listOf(
+            "GuestMineMenuHooks(", "GuestMineOverlayHooks(", "GuestFavoritesRouteHooks(",
+            "installMineOverlayGuard("
+        ).forEach {
+            assertFalse("Privacy runtime must not install $it", privacy.contains(it))
+        }
+        listOf(
+            "attempt(\"mine_menu\")", "attempt(\"mine_follow_count\")",
+            "attempt(\"mine_header\")", "attempt(\"mine_header_update\")",
+            "GuestMineFollowEntry("
+        ).forEach {
+            assertFalse("Guest library hooks must not modify the Mine page: $it", library.contains(it))
+        }
+        assertFalse(entry.contains("RoamingCompatHook.patchMineEntry("))
+        assertFalse(roaming.contains("patchMineEntry(appClassLoader)"))
+        assertFalse(bottomDock.contains("HostGarbHeroBinding"))
+        assertFalse(bottomDock.contains("mineGarbDim"))
+        assertFalse(backgroundPages.contains("mine_top_view"))
+        assertFalse(settingsCard.contains("purifyMineCategory"))
+        assertFalse(settingsSections.contains("purifyMineCategory"))
+    }
+
 }

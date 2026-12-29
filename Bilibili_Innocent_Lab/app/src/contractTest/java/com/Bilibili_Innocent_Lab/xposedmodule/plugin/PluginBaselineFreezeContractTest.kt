@@ -21,7 +21,7 @@ import org.junit.Test
 
 /**
  * Wave 0 基线冻结契约：
- * 1. 冻结 29 个 [PointFamily]、14 个 [AdaptDomain]、定位依赖闭包与 37 条 Reader 归属；
+ * 1. 冻结 29 个 [PointFamily]（含 4 个退役 Mine 家族）、14 个 [AdaptDomain] 与 33 条活动 Reader 归属；
  * 2. 冻结全仓底层 Hook 入口仅收口于白名单基础设施，业务安装器不得绕过注册直接调框架 `hook()`；
  * 3. 冻结 [CoreFeatureConflictCatalog] 中的安全禁止边界与 `HOT_GATE` 试点集合。
  */
@@ -48,11 +48,9 @@ class PluginBaselineFreezeContractTest {
         val expectedFamilies = listOf(
             FamilyGolden(PointFamily.COMMENT_LOW, "low", AdaptDomain.COMMENT, always = true),
             FamilyGolden(PointFamily.COMMENT_HIGH, "high", AdaptDomain.COMMENT, always = true),
-            FamilyGolden(PointFamily.MINE_ENTRY, "mine", AdaptDomain.MINE, always = true),
             FamilyGolden(PointFamily.PAUSE, "pause", AdaptDomain.PLAYER_UI),
             FamilyGolden(PointFamily.BANNER, "banner", AdaptDomain.HOME_FEED),
             FamilyGolden(PointFamily.HOME_TOP_BAR, "home_top", AdaptDomain.HOME_FEED, always = true),
-            FamilyGolden(PointFamily.MINE_VIP, "mine_vip", AdaptDomain.MINE),
             FamilyGolden(PointFamily.BLOCK_UPDATE, "block_update", AdaptDomain.UPDATE),
             FamilyGolden(PointFamily.DYNAMIC_TABS, "dynamic_tabs", AdaptDomain.HOME_FEED),
             FamilyGolden(PointFamily.FULL_NUMBERS, "full_numbers", AdaptDomain.HOME_FEED),
@@ -64,14 +62,6 @@ class PluginBaselineFreezeContractTest {
             FamilyGolden(PointFamily.VIDEO_RELATE, "video_relate", AdaptDomain.DETAIL_RELATE),
             FamilyGolden(PointFamily.HOME_TABS, "home_tabs", AdaptDomain.HOME_FEED, always = true),
             FamilyGolden(PointFamily.HOME_COMPONENTS, "home_components", AdaptDomain.HOME_FEED, always = true),
-            FamilyGolden(
-                PointFamily.MINE_COMPONENTS,
-                "mine_components",
-                AdaptDomain.MINE,
-                dependsOn = setOf(PointFamily.MINE_ENTRY),
-                always = true
-            ),
-            FamilyGolden(PointFamily.MINE_ACCOUNT_MINE, "mine_account_mine", AdaptDomain.MINE, always = true),
             FamilyGolden(PointFamily.STORY_FEED, "story_feed", AdaptDomain.HOME_FEED),
             FamilyGolden(PointFamily.BOTTOM_BAR, "bottom_bar", AdaptDomain.HOME_CHROME, always = true),
             FamilyGolden(PointFamily.PLAYER_QUALITY, "player_quality", AdaptDomain.PLAYER_QUALITY),
@@ -83,8 +73,13 @@ class PluginBaselineFreezeContractTest {
             FamilyGolden(PointFamily.SPLASH_ADS, "splash_ads", AdaptDomain.SPLASH)
         )
 
+        val retiredMineFamilies = setOf(
+            PointFamily.MINE_ENTRY, PointFamily.MINE_VIP,
+            PointFamily.MINE_COMPONENTS, PointFamily.MINE_ACCOUNT_MINE
+        )
         assertEquals(29, PointFamily.entries.size)
-        assertEquals(expectedFamilies.map { it.family }, PointFamily.entries)
+        assertEquals(expectedFamilies.map { it.family }, PointFamily.entries.filterNot { it in retiredMineFamilies })
+        assertTrue(retiredMineFamilies.all { AdaptPlanCatalog.spec(it) == null })
         assertEquals(expectedFamilies.size, AdaptPlanCatalog.specs.size)
 
         for (golden in expectedFamilies) {
@@ -104,7 +99,6 @@ class PluginBaselineFreezeContractTest {
         val expectedReadersByFamily = mapOf(
             PointFamily.COMMENT_LOW to listOf("free_copy.comment", "CommentTopologyFeatureInstaller.lowBindPoint"),
             PointFamily.COMMENT_HIGH to listOf("free_copy.comment", "CommentTopologyFeatureInstaller.highBindPoint"),
-            PointFamily.MINE_ENTRY to listOf("MineComponentFilterFeatureInstaller"),
             PointFamily.PAUSE to listOf("PausedAdFeatureInstaller"),
             PointFamily.BANNER to listOf("HomeBannerFeatureInstaller"),
             PointFamily.HOME_TOP_BAR to listOf(
@@ -112,7 +106,6 @@ class PluginBaselineFreezeContractTest {
                 "HomeTopBarFeatureInstaller",
                 "HostTopBarFxFeatureInstaller"
             ),
-            PointFamily.MINE_VIP to listOf("MineVipFeatureInstaller"),
             PointFamily.BLOCK_UPDATE to listOf("BlockUpdateFeatureInstaller"),
             PointFamily.DYNAMIC_TABS to listOf("DynamicTabsFeatureInstaller"),
             PointFamily.FULL_NUMBERS to listOf("FullNumberFeatureInstaller"),
@@ -128,8 +121,6 @@ class PluginBaselineFreezeContractTest {
             PointFamily.VIDEO_RELATE to listOf("VideoRelateFilterFeatureInstaller", "SectionPickFeatureInstaller"),
             PointFamily.HOME_TABS to listOf("HomeTabFilterFeatureInstaller"),
             PointFamily.HOME_COMPONENTS to listOf("HomeComponentFilterFeatureInstaller"),
-            PointFamily.MINE_COMPONENTS to listOf("MineComponentFilterFeatureInstaller"),
-            PointFamily.MINE_ACCOUNT_MINE to listOf("MineComponentFilterFeatureInstaller"),
             PointFamily.STORY_FEED to listOf("StoryPurifyFeatureInstaller"),
             PointFamily.BOTTOM_BAR to listOf("BottomBarFeatureInstaller", "HostBottomBarFxFeatureInstaller"),
             PointFamily.PLAYER_QUALITY to listOf("PlayerQualityFeatureInstaller"),
@@ -140,7 +131,7 @@ class PluginBaselineFreezeContractTest {
             PointFamily.COMMENT_SECTION to listOf("CommentSectionFeatureInstaller"),
             PointFamily.SPLASH_ADS to listOf("SplashAdFeatureInstaller")
         )
-        assertEquals(37, AdaptPlanCatalog.specs.sumOf { it.readers.size })
+        assertEquals(33, AdaptPlanCatalog.specs.sumOf { it.readers.size })
         for ((family, expectedInstallers) in expectedReadersByFamily) {
             assertEquals(
                 "readers mismatch for $family",

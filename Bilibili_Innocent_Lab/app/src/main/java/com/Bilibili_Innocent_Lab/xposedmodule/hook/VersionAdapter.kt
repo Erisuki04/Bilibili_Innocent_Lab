@@ -919,7 +919,7 @@ object VersionAdapter {
         val preliminary = draft.build()
         if (excluded.isEmpty() && PointFamily.entries.none { preliminary.hasPoint(it) }) return@withLookupBatch null
         val protocolFingerprint = StartupTrace.measure("adapter.protocol") {
-            ProtocolFingerprintBuilder.buildProtocolStructureFingerprint(loader, draft.homeRecommendFeed, draft.videoRelate, draft.commentFilter, draft.playerQuality, draft.splashAds, draft.mineAccountMine)
+            ProtocolFingerprintBuilder.buildProtocolStructureFingerprint(loader, draft.homeRecommendFeed, draft.videoRelate, draft.commentFilter, draft.playerQuality, draft.splashAds)
         }
         draft.hostFingerprint = "runtime-no-context|rules=$ADAPTER_RULE_VERSION"
         draft.protocolFingerprint = protocolFingerprint.value; draft.coverage = locators.coverage(); draft.startupExcluded = excluded
@@ -1044,7 +1044,7 @@ object VersionAdapter {
         DexFeatureRegistry.executeAll(adaptCtx, dexAssist, dexPlanBundle, draft, dexDiagnostics)
         val preliminary = draft.build()
         if (PointFamily.entries.none { preliminary.hasPoint(it) } && !anyHostCandidateClassExists(loader)) return@withLookupBatch null
-        val protocolFingerprint = ProtocolFingerprintBuilder.buildProtocolStructureFingerprint(loader, draft.homeRecommendFeed, draft.videoRelate, draft.commentFilter, draft.playerQuality, draft.splashAds, draft.mineAccountMine)
+        val protocolFingerprint = ProtocolFingerprintBuilder.buildProtocolStructureFingerprint(loader, draft.homeRecommendFeed, draft.videoRelate, draft.commentFilter, draft.playerQuality, draft.splashAds)
         draft.protocolFingerprint = protocolFingerprint.value
         val located = draft.build()
         val diagnostics = buildDiagnostics(loader, plan, previous, located, commentTopologyOutcome.failureDetail, vc) +
@@ -1061,7 +1061,7 @@ object VersionAdapter {
             MineAndHomeUiLocator.FULL_NUMBER_CLASS_CANDIDATES, MediaQualityAndPlayerLocator.PLAYER_PORTRAIT_CLASS_CANDIDATES,
             MediaQualityAndPlayerLocator.PLAYER_INTERACTIVE_CANDIDATE_CLASSES, MediaQualityAndPlayerLocator.PLAYER_DETAIL_ACTIVITY_CLASS_CANDIDATES,
             HomeRecommendFeedLocator.PEGASUS_RESPONSE_CLASS_CANDIDATES, VideoRelateLocator.VIDEO_RELATE_RESPONSE_CLASS_CANDIDATES,
-            MineAndHomeUiLocator.HOME_FRAGMENT_V2_CLASS_CANDIDATES, MineAndHomeUiLocator.MINE_MENU_GROUP_CLASS_CANDIDATES,
+            MineAndHomeUiLocator.HOME_FRAGMENT_V2_CLASS_CANDIDATES,
             MineAndHomeUiLocator.BOTTOM_TAB_HOST_CLASS_CANDIDATES, MediaQualityAndPlayerLocator.PLAYER_DEFAULT_QUALITY_CLASS_CANDIDATES,
             MediaQualityAndPlayerLocator.TEENAGERS_MODE_ACTIVITY_CANDIDATES, CommentLocator.COMMENT_CONTENT_CLASS_CANDIDATES,
             CommentLocator.COMMENT_EMPTY_PAGE_OWNER_CANDIDATES, CommentLocator.COMMENT_VOTE_WIDGET_CLASS_CANDIDATES,
@@ -1073,13 +1073,14 @@ object VersionAdapter {
     }
 
     private val SYNC_HOST_CANDIDATE_SINGLES: List<String> = listOf(
-        MineAndHomeUiLocator.MINE_FRAGMENT_CLASS, MineAndHomeUiLocator.DYNAMIC_MEDIATOR_FRAGMENT_CLASS, MineAndHomeUiLocator.STORY_DETAIL_CLASS
+        MineAndHomeUiLocator.DYNAMIC_MEDIATOR_FRAGMENT_CLASS, MineAndHomeUiLocator.STORY_DETAIL_CLASS
     )
 
     internal fun coverageOf(result: AdaptResult, locators: SyncLocatorRun, plan: AdaptPlan, previous: AdaptCoverage?): AdaptCoverage =
         AdaptCoverage(PointFamily.entries.associateWith { f ->
             val prior = previous?.attempt(f) ?: AdaptAssistGate.Attempt.NOT_REQUESTED
             when {
+                AdaptPlanCatalog.isRetired(f) -> AdaptAssistGate.Attempt.NOT_REQUESTED
                 plan.needs(f) -> when { result.hasPoint(f) -> AdaptAssistGate.Attempt.FOUND; locators.attemptOf(f) == AdaptAssistGate.Attempt.RETRYABLE -> AdaptAssistGate.Attempt.RETRYABLE; else -> AdaptAssistGate.Attempt.CONCLUSIVE_MISSING }
                 result.hasPoint(f) -> if (prior == AdaptAssistGate.Attempt.NOT_REQUESTED) prior else AdaptAssistGate.Attempt.FOUND
                 prior == AdaptAssistGate.Attempt.CONCLUSIVE_MISSING || prior == AdaptAssistGate.Attempt.RETRYABLE -> prior

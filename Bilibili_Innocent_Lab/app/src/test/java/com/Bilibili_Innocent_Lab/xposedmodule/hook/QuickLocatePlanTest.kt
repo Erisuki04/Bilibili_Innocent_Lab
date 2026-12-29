@@ -8,6 +8,7 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.QuickLocateCharacterizationTe
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.VersionAdapter.AdaptState
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptAssistGate.Attempt
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlan
+import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.AdaptPlanCatalog
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.LocateObserver
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.adapter.PointFamily
 import org.json.JSONObject
@@ -55,12 +56,11 @@ class QuickLocatePlanTest {
     /** 诊断 id → 它所属的家族；与 buildDiagnostics 的登记保持一致，差分测试同时锁住这张表。 */
     private val diagnosticFamily: Map<String, PointFamily> = mapOf(
         "comment.low" to PointFamily.COMMENT_LOW, "comment.high" to PointFamily.COMMENT_HIGH,
-        "mine.entry" to PointFamily.MINE_ENTRY,
         "paused.request" to PointFamily.PAUSE, "paused.panel" to PointFamily.PAUSE, "paused.countdown" to PointFamily.PAUSE,
         "home.banner" to PointFamily.BANNER,
         "home.top_bar.game" to PointFamily.HOME_TOP_BAR, "home.top_bar.game_compose" to PointFamily.HOME_TOP_BAR,
         "home.top_bar.search" to PointFamily.HOME_TOP_BAR,
-        "mine.vip" to PointFamily.MINE_VIP, "update.block" to PointFamily.BLOCK_UPDATE,
+        "update.block" to PointFamily.BLOCK_UPDATE,
         "dynamic.tabs" to PointFamily.DYNAMIC_TABS, "number.full" to PointFamily.FULL_NUMBERS,
         "player.portrait" to PointFamily.PLAYER_PORTRAIT,
         "player.interactive_overlay" to PointFamily.PLAYER_INTERACTIVE_OVERLAYS,
@@ -68,7 +68,7 @@ class QuickLocatePlanTest {
         "player.status_bar" to PointFamily.PLAYER_STATUS_BAR,
         "home.recommend_feed" to PointFamily.HOME_RECOMMEND_FEED, "video.relate" to PointFamily.VIDEO_RELATE,
         "home.tabs" to PointFamily.HOME_TABS, "home.components" to PointFamily.HOME_COMPONENTS,
-        "mine.components" to PointFamily.MINE_COMPONENTS, "story.feed" to PointFamily.STORY_FEED,
+        "story.feed" to PointFamily.STORY_FEED,
         "home.bottom_bar" to PointFamily.BOTTOM_BAR, "player.default_quality" to PointFamily.PLAYER_QUALITY,
         "teenagers.mode" to PointFamily.TEENAGERS_MODE,
         "comment.purify.search" to PointFamily.COMMENT_PURIFY, "comment.purify.empty_page" to PointFamily.COMMENT_PURIFY,
@@ -85,15 +85,19 @@ class QuickLocatePlanTest {
         val loader = freshLoader()
         val recorder = Recorder()
         val full = requireNotNull(VersionAdapter.quickLocate(loader, AdaptPlan.full(), recorder))
-        assertEquals(PointFamily.entries.toList(), recorder.calls.sortedBy { it.ordinal })
-        assertEquals(PointFamily.entries.size, recorder.calls.size)
+        assertEquals(AdaptPlanCatalog.activeFamilies.toList(), recorder.calls.sortedBy { it.ordinal })
+        assertEquals(AdaptPlanCatalog.activeFamilies.size, recorder.calls.size)
         // 默认重载就是全量计划。
         val viaDefault = requireNotNull(VersionAdapter.quickLocate(loader))
         assertEquals(canonical(normalize(JSONObject(full.toJson().toString()))), canonical(normalize(JSONObject(viaDefault.toJson().toString()))))
         // 覆盖范围：找到的记 FOUND，其余确认缺失，没有任何家族是未请求。
         val coverage = requireNotNull(full.coverage)
         for (family in PointFamily.entries) {
-            val expected = if (full.hasPoint(family)) Attempt.FOUND else Attempt.CONCLUSIVE_MISSING
+            val expected = when {
+                AdaptPlanCatalog.isRetired(family) -> Attempt.NOT_REQUESTED
+                full.hasPoint(family) -> Attempt.FOUND
+                else -> Attempt.CONCLUSIVE_MISSING
+            }
             assertEquals(family.name, expected, coverage.attempt(family))
         }
     }
@@ -104,7 +108,7 @@ class QuickLocatePlanTest {
         val fullJson = JSONObject(full.toJson().toString())
         val fullDiag = full.diagnostics.associateBy { it.id }
         repeat(4) { round ->
-            val families = PointFamily.entries.filter { random.nextInt(100) < 20 + round % 5 * 15 }.toSet()
+            val families = AdaptPlanCatalog.activeFamilies.filter { random.nextInt(100) < 20 + round % 5 * 15 }.toSet()
             val plan = AdaptPlan(round.toLong(), families, emptySet())
             val loader = freshLoader()
             val recorder = Recorder()
@@ -176,7 +180,7 @@ class QuickLocatePlanTest {
         )
         repeat(3) { round ->
             val hidden = packages.filter { random.nextInt(3) == 0 }.toSet()
-            val families = PointFamily.entries.filter { random.nextBoolean() }.toSet()
+            val families = AdaptPlanCatalog.activeFamilies.filter { random.nextBoolean() }.toSet()
             // 同一个隐藏集合建两份独立 ClassLoader：全量与按计划各自真实求值。
             val full = VersionAdapter.quickLocate(freshLoader(hidden), AdaptPlan.full())
             val partial = VersionAdapter.quickLocate(freshLoader(hidden), AdaptPlan(round.toLong(), families, emptySet()))
@@ -194,9 +198,9 @@ class QuickLocatePlanTest {
 
     fun `fixture host really exercises both found and missing families`() {
         val full = requireNotNull(VersionAdapter.quickLocate(freshLoader(), AdaptPlan.full()))
-        val found = PointFamily.entries.count(full::hasPoint)
+        val found = AdaptPlanCatalog.activeFamilies.count(full::hasPoint)
         assertTrue("夹具应命中足够多的家族: $found", found >= 20)
-        assertTrue("夹具应保留若干确认缺失的家族", found < PointFamily.entries.size)
+        assertTrue("夹具应保留若干确认缺失的家族", found < AdaptPlanCatalog.activeFamilies.size)
         assertNotNull(full.coverage)
     }
 

@@ -31,7 +31,6 @@ import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HomeTopBarFeatureInst
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HomeVerticalDetailFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HookEnvironment
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.HookRegistrar
-import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.MineVipFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PausedAdFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PgcAutoActivityPopupFeatureInstaller
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.feature.PlayerInteractiveOverlayFeatureInstaller
@@ -103,7 +102,7 @@ class AdaptPlanAndCoverageTest {
         assertSame(liveCov, AdaptCoverage.merge(liveCov, null))
         assertNull(AdaptCoverage.merge(null, null))
 
-        val required = plan(PointFamily.FULL_NUMBERS, PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.MINE_VIP)
+        val required = plan(PointFamily.FULL_NUMBERS, PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.TEENAGERS_MODE)
         assertEquals(required.required, AdaptPlanner.missing(null, required))
         assertEquals(required.required, AdaptPlanner.missing(AdaptCoverage.EMPTY, required))
         val partialCov = AdaptCoverage(
@@ -113,7 +112,7 @@ class AdaptPlanAndCoverageTest {
                 PointFamily.STORY_FEED to Attempt.RETRYABLE
             )
         )
-        assertEquals(setOf(PointFamily.MINE_VIP), AdaptPlanner.missing(partialCov, required))
+        assertEquals(setOf(PointFamily.TEENAGERS_MODE), AdaptPlanner.missing(partialCov, required))
         assertEquals(emptySet<PointFamily>(), AdaptPlanner.missing(partialCov, plan(PointFamily.FULL_NUMBERS)))
         assertEquals(emptySet<PointFamily>(), AdaptPlanner.missing(null, plan()))
         val before = AdaptCoverage(mapOf(PointFamily.FULL_NUMBERS to Attempt.FOUND))
@@ -131,7 +130,7 @@ class AdaptPlanAndCoverageTest {
 
         val outcomes = mutableMapOf<PointFamily, Attempt>()
         val outcomeRun = SyncLocatorRun(
-            plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.MINE_VIP, PointFamily.FULL_NUMBERS),
+            plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.TEENAGERS_MODE, PointFamily.FULL_NUMBERS),
             observer = { family, elapsed, outcome ->
                 assertTrue(elapsed >= 0)
                 outcomes[family] = outcome
@@ -139,11 +138,11 @@ class AdaptPlanAndCoverageTest {
         )
         assertEquals("b", outcomeRun.locate(PointFamily.BANNER) { "b" })
         assertNull(outcomeRun.locate<String>(PointFamily.STORY_FEED) { null })
-        assertEquals("", outcomeRun.locate<String>(PointFamily.MINE_VIP, found = { it.isNotEmpty() }) { "" })
+        assertEquals("", outcomeRun.locate<String>(PointFamily.TEENAGERS_MODE, found = { it.isNotEmpty() }) { "" })
         assertNull(outcomeRun.locate<String>(PointFamily.FULL_NUMBERS) { throw IllegalStateException("temporary") })
         assertEquals(Attempt.FOUND, outcomeRun.attemptOf(PointFamily.BANNER))
         assertEquals(Attempt.CONCLUSIVE_MISSING, outcomeRun.attemptOf(PointFamily.STORY_FEED))
-        assertEquals(Attempt.CONCLUSIVE_MISSING, outcomeRun.attemptOf(PointFamily.MINE_VIP))
+        assertEquals(Attempt.CONCLUSIVE_MISSING, outcomeRun.attemptOf(PointFamily.TEENAGERS_MODE))
         assertEquals(Attempt.RETRYABLE, outcomeRun.attemptOf(PointFamily.FULL_NUMBERS))
         assertEquals(outcomeRun.coverage().attempted.associateWith(outcomeRun::attemptOf), outcomes)
         val linkage = SyncLocatorRun(plan(PointFamily.BANNER))
@@ -151,14 +150,14 @@ class AdaptPlanAndCoverageTest {
         assertEquals(Attempt.RETRYABLE, linkage.attemptOf(PointFamily.BANNER))
 
         val timings = LocateTimings()
-        val timingRun = SyncLocatorRun(plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.MINE_VIP), observer = timings)
+        val timingRun = SyncLocatorRun(plan(PointFamily.BANNER, PointFamily.STORY_FEED, PointFamily.TEENAGERS_MODE), observer = timings)
         timingRun.locate(PointFamily.BANNER) { "a" }
         timingRun.locate<String>(PointFamily.STORY_FEED) { null }
         assertEquals(2, timings.familyCount)
         assertTrue(timings.totalNanos >= 0)
-        timings.located(PointFamily.MINE_VIP, 9_000_000L, Attempt.FOUND)
+        timings.located(PointFamily.TEENAGERS_MODE, 9_000_000L, Attempt.FOUND)
         assertEquals(3, timings.familyCount)
-        assertTrue(timings.summary(top = 1).contains("slowest=[mine_vip=9000us]"))
+        assertTrue(timings.summary(top = 1).contains("slowest=[teenagers_mode=9000us]"))
         assertTrue(timings.summary().startsWith("families=3/${PointFamily.entries.size}"))
 
         val vmRun = SyncLocatorRun(plan(PointFamily.BANNER))
@@ -174,7 +173,7 @@ class AdaptPlanAndCoverageTest {
         var carryEvaluated = false
         assertEquals("old", carryRun.locateOrCarry(PointFamily.BANNER, "old", prevCov) { carryEvaluated = true; "new" })
         assertFalse(carryEvaluated)
-        assertNull(carryRun.locateOrCarry(PointFamily.MINE_VIP, "stale", prevCov) { "new" })
+        assertNull(carryRun.locateOrCarry(PointFamily.TEENAGERS_MODE, "stale", prevCov) { "new" })
         assertNull(carryRun.locateOrCarry(PointFamily.BANNER, "legacy", null) { "new" })
         assertEquals("fresh", carryRun.locateOrCarry(PointFamily.STORY_FEED, "old", prevCov) { "fresh" })
         assertEquals(Attempt.FOUND, carryRun.attemptOf(PointFamily.STORY_FEED))
@@ -209,7 +208,6 @@ private class AdaptPlanCatalogCases {
     private val groups: List<Group> = listOf(
         Group("暂停页广告", listOf(Flag(HookEntry.PREF_ENABLED, true)), setOf(PointFamily.PAUSE)),
         Group("首页轮播", listOf(Flag(HookEntry.PREF_BANNER_ENABLED, true)), setOf(PointFamily.BANNER, PointFamily.HOME_RECOMMEND_FEED)),
-        Group("我的 VIP", flags(P.HIDE_MINE_VIP), setOf(PointFamily.MINE_VIP)),
         Group("拦截更新", flags(P.BLOCK_APP_UPDATE), setOf(PointFamily.BLOCK_UPDATE)),
         Group("动态页签", flags(P.HIDE_DYNAMIC_CITY_TAB, P.HIDE_DYNAMIC_SCHOOL_TAB, P.PREFER_DYNAMIC_VIDEO_TAB), setOf(PointFamily.DYNAMIC_TABS)),
         Group("完整数字", flags(P.SHOW_FULL_NUMBERS), setOf(PointFamily.FULL_NUMBERS)),
@@ -279,12 +277,9 @@ private class AdaptPlanCatalogCases {
     private val alwaysWithReason: Map<PointFamily, String> = mapOf(
         PointFamily.COMMENT_LOW to "评论自由复制 runtime flag",
         PointFamily.COMMENT_HIGH to "评论自由复制 runtime flag",
-        PointFamily.MINE_ENTRY to "MINE_COMPONENTS 的定位依赖",
         PointFamily.HOME_TOP_BAR to "首页标签居中无开关",
         PointFamily.HOME_TABS to "首页 Tab 扫描面",
         PointFamily.HOME_COMPONENTS to "首页组件扫描面",
-        PointFamily.MINE_COMPONENTS to "我的页扫描面",
-        PointFamily.MINE_ACCOUNT_MINE to "我的页扫描面",
         PointFamily.BOTTOM_BAR to "底栏扫描面"
     )
 
@@ -309,8 +304,8 @@ private class AdaptPlanCatalogCases {
         AdaptPlanner.build(SnapshotHookConfigSource(values, revision))
 
     fun verifyAllCases() {
-        for (family in PointFamily.entries) {
-            val spec = requireNotNull(AdaptPlanCatalog.spec(family)) { "$family 没有登记读取者" }
+        for (spec in AdaptPlanCatalog.specs) {
+            val family = spec.family
             assertTrue("$family 读取者为空", spec.readers.isNotEmpty())
             assertTrue("$family 缺依据", spec.evidence.isNotBlank())
         }
@@ -325,15 +320,17 @@ private class AdaptPlanCatalogCases {
         assertEquals(setOf(AdaptPlanCatalog.Latest.RUNTIME_FLAG), latest(PointFamily.COMMENT_LOW))
         assertEquals(setOf(AdaptPlanCatalog.Latest.RUNTIME_FLAG), latest(PointFamily.COMMENT_HIGH))
         for (family in listOf(
-            PointFamily.HOME_TABS, PointFamily.HOME_COMPONENTS, PointFamily.MINE_COMPONENTS,
-            PointFamily.MINE_ACCOUNT_MINE, PointFamily.BOTTOM_BAR, PointFamily.HOME_TOP_BAR
+            PointFamily.HOME_TABS, PointFamily.HOME_COMPONENTS,
+            PointFamily.BOTTOM_BAR, PointFamily.HOME_TOP_BAR
         )) assertEquals(family.name, setOf(AdaptPlanCatalog.Latest.RESIDENT_SCAN), latest(family))
         for (spec in AdaptPlanCatalog.specs) for (reader in spec.readers.filter { it.gate is Gate.AnyOf }) {
             assertEquals("${spec.family}/${reader.installer}", AdaptPlanCatalog.Latest.INSTALL_CHAIN, reader.latest)
         }
 
-        assertEquals(setOf(PointFamily.MINE_ENTRY), AdaptPlanCatalog.spec(PointFamily.MINE_COMPONENTS)!!.dependsOn)
-        assertEquals(setOf(PointFamily.MINE_COMPONENTS, PointFamily.MINE_ENTRY), AdaptPlanCatalog.closure(setOf(PointFamily.MINE_COMPONENTS)))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ENTRY))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_VIP))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_COMPONENTS))
+        assertNull(AdaptPlanCatalog.spec(PointFamily.MINE_ACCOUNT_MINE))
 
         val offPlan = plan(allOff())
         assertEquals(alwaysWithReason.keys, offPlan.required)
@@ -389,7 +386,7 @@ private class AdaptPlanCatalogCases {
                 assertTrue(next.containsAll(previous))
                 previous = next
             }
-            assertEquals(PointFamily.entries.toSet(), previous)
+            assertEquals(AdaptPlanCatalog.specs.mapTo(linkedSetOf()) { it.family }, previous)
         }
 
         val wrongValues = allOff()
@@ -399,8 +396,8 @@ private class AdaptPlanCatalogCases {
         assertEquals(alwaysWithReason.keys, plan(wrongValues).required)
 
         val failOpenPlan = AdaptPlanner.build(SnapshotHookConfigSource(allOff()), specOf = { null })
-        assertEquals(PointFamily.entries.toSet(), failOpenPlan.required)
-        assertEquals(PointFamily.entries.toSet(), failOpenPlan.always)
+        assertEquals(AdaptPlanCatalog.activeFamilies, failOpenPlan.required)
+        assertEquals(AdaptPlanCatalog.activeFamilies, failOpenPlan.always)
         assertEquals(listOf("unmapped(fail-open)"), failOpenPlan.requestedBy(PointFamily.PLAYER_QUALITY))
 
         val source = object : HookConfigSource {
@@ -417,7 +414,7 @@ private class AdaptPlanCatalogCases {
         assertEquals(alwaysWithReason.keys, derivedPlan.required)
 
         val full = AdaptPlan.full(5L)
-        assertEquals(PointFamily.entries.toSet(), full.required)
+        assertEquals(AdaptPlanCatalog.activeFamilies, full.required)
         assertEquals(alwaysWithReason.keys, full.always)
         assertSame(full, full.including(setOf(PointFamily.BLOCK_UPDATE)))
         val minimal = plan(allOff())
@@ -460,7 +457,6 @@ private class AdaptPlanReaderCases {
         "PausedAdFeatureInstaller" to { c -> PausedAdFeatureInstaller(c.flag(HookEntry.PREF_ENABLED, true), null) },
         "HomeBannerFeatureInstaller" to { c -> HomeBannerFeatureInstaller(c.flag(HookEntry.PREF_BANNER_ENABLED, true), null) { true } },
         "HomeTopBarFeatureInstaller" to { c -> HomeTopBarFeatureInstaller(c.flag(P.HIDE_HOME_GAME_MENU), c.flag(P.HIDE_HOME_SEARCH_DEFAULT_WORD), null) },
-        "MineVipFeatureInstaller" to { c -> MineVipFeatureInstaller(c.flag(P.HIDE_MINE_VIP), c.flag(P.KEEP_MINE_VIP_SPACE), null) },
         "BlockUpdateFeatureInstaller" to { c -> BlockUpdateFeatureInstaller(c.flag(P.BLOCK_APP_UPDATE), null) },
         "DynamicTabsFeatureInstaller" to { c -> DynamicTabsFeatureInstaller(c.flag(P.HIDE_DYNAMIC_CITY_TAB), c.flag(P.HIDE_DYNAMIC_SCHOOL_TAB), c.flag(P.PREFER_DYNAMIC_VIDEO_TAB), null) },
         "FullNumberFeatureInstaller" to { c -> FullNumberFeatureInstaller(c.flag(P.SHOW_FULL_NUMBERS), null) },
@@ -570,7 +566,7 @@ private class AdaptPlanReaderCases {
         "SplashAdFeatureInstaller" to { c -> SplashAdFeatureInstaller(c.flag(P.PURIFY_SPLASH_ADS), null) }
     )
 
-    private val booleanRefines = setOf(P.KEEP_MINE_VIP_SPACE)
+    private val booleanRefines = setOf(P.COMMENT_FISH_PROTECT_HIGH_LEVEL)
 
     private val readers: List<Pair<String, AdaptPlanCatalog.Reader>> = AdaptPlanCatalog.specs
         .flatMap { spec -> spec.readers.filter { it.gate is Gate.AnyOf } }
@@ -614,7 +610,7 @@ private class AdaptPlanReaderCases {
 
     fun verifyAllCases() {
         assertEquals(readers.map { it.first }.toSet(), factories.keys)
-        assertTrue(readers.size >= 23)
+        assertTrue(readers.size >= 22)
 
         val off = SnapshotHookConfigSource(
             buildMap {

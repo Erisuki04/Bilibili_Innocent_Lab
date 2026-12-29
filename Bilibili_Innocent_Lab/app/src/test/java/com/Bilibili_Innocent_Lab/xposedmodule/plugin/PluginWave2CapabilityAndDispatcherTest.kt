@@ -129,7 +129,7 @@ class PluginWave2CapabilityAndDispatcherTest {
     }
 
     @Test
-    fun mineComponentsClosureIncludesMineEntryInPlanWithoutIssuingMineEntryPoints() {
+    fun minePageCapabilitiesAreRejectedWithoutCreatingAdaptDemand() {
         val coreConfig = SnapshotHookConfigSource(emptyMap(), revision = 1L)
         val preflight = PluginPreflight.evaluate(
             candidates = listOf(
@@ -140,41 +140,30 @@ class PluginWave2CapabilityAndDispatcherTest {
                     tier = PluginTier.SIGNED_CODE,
                     enabled = true,
                     grantedPermissions = setOf(PluginPermission.L2_ADAPT_AND_HOOK),
-                    requires = listOf(PluginCapabilityRequirement("host.mine.components.observe"))
+                    requires = listOf(
+                        PluginCapabilityRequirement("host.mine.components.observe"),
+                        PluginCapabilityRequirement("host.mine.account.observe"),
+                        PluginCapabilityRequirement("host.mine.vip.observe")
+                    )
                 )
             ),
             coreConfigRevision = coreConfig.revision
         )
-        assertTrue(PointFamily.MINE_COMPONENTS in preflight.demand.closureFamilies)
-        assertTrue(PointFamily.MINE_ENTRY in preflight.demand.closureFamilies)
 
-        val mergedPlan = preflight.demand.applyToPlan(AdaptPlanner.build(coreConfig))
-        assertTrue(mergedPlan.needs(PointFamily.MINE_ENTRY))
-        assertTrue(mergedPlan.needs(PointFamily.MINE_COMPONENTS))
-
-        val mineMethod = DispatcherSampleTarget::class.java.getDeclaredMethod("observeMine", Int::class.javaPrimitiveType)
-        val snapshot = HostPointSnapshot(
-            explicitReadiness = mapOf(
-                PointFamily.MINE_COMPONENTS to FamilyReadiness.READY,
-                PointFamily.MINE_ENTRY to FamilyReadiness.READY
-            ),
-            resolvedMembers = mapOf(
-                "mine.components.item" to mineMethod,
-                "mine.entry.anchor" to mineMethod
-            )
+        assertEquals(
+            PluginCapabilityFailureReason.HOST_POINT_MISSING,
+            preflight.rejectedPlugins["com.example.mineobserver"]
         )
-        val registrar = SandboxedPluginHookRegistrar("com.example.mineobserver", PluginHookBridge.NO_OP)
-        try {
-            val allowedRef = snapshot.issueOpaqueMemberRef(registrar, "host.mine.components.observe", "mine.components.item")
-            assertNotNull(allowedRef)
-            val leakedEntryRef = snapshot.issueOpaqueMemberRef(registrar, "host.mine.components.observe", "mine.entry.anchor")
-            assertNull("MINE_ENTRY anchor must never be issued to MINE_COMPONENTS capability", leakedEntryRef)
-            assertThrows(SecurityException::class.java) {
-                HostHookPointCatalog.requireExportable("mine.entry.anchor")
-            }
-        } finally {
-            registrar.close()
-        }
+        val rejected = requireNotNull(preflight.rejectedCapabilitiesByPlugin["com.example.mineobserver"])
+        assertEquals(
+            setOf("host.mine.components.observe", "host.mine.account.observe", "host.mine.vip.observe"),
+            rejected.keys
+        )
+        assertTrue(rejected.values.all { it == PluginCapabilityFailureReason.HOST_POINT_MISSING })
+        assertFalse(preflight.acceptedCapabilitiesByPlugin.containsKey("com.example.mineobserver"))
+        assertTrue(preflight.demand.familyRequests.isEmpty())
+        assertTrue(preflight.demand.closureFamilies.isEmpty())
+        assertTrue(preflight.demand.readinessRequirements.isEmpty())
     }
 
     @Test

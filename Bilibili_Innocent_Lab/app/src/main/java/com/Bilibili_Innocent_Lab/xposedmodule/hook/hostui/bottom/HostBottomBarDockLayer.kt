@@ -6,7 +6,6 @@ package com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.bottom
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostChromeColors
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostChromeTheme
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostChromeArtwork
-import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostGarbHeroBinding
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostDockLayer
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostGlowView
 import com.Bilibili_Innocent_Lab.xposedmodule.hook.hostui.common.HostSurfaceScope
@@ -65,10 +64,6 @@ internal class HostBottomBarDockLayer(
     private val artworkId = resources.getIdentifier("tab_background", "id", context.packageName)
     private var artworkView: WeakReference<View>? = null
     private var themeReadAt = 0L
-    private val hero = HostGarbHeroBinding(tabHost, dimEnabled = config.mineGarbDim)
-    private val heroLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
-        HostThreadGuard.run("host.bottom.hero.layout") { hero.invalidate() }
-    }
     private var materialColors = HostChromeColors(isDark, palette.primary)
     /** 数量角标强调色；只在开关开启且浮动底栏接管时存在，随换肤值在 [refreshMaterial] 里更新。 */
     private var badgeStyle: HostDockBadgeStyle? = null
@@ -132,7 +127,6 @@ internal class HostBottomBarDockLayer(
         refreshTabSlots()
         refreshMaterial()
         shadow?.sync(materialColors.dark)
-        if (config.liquidGlass) hero.refresh(materialColors.garbAccent != null)
         // 装扮异步图片/切页可只重置 visibility，不触发布局或普通 Tab 背景检查。
         if (config.liquidGlass && artworkId != 0) {
             val cached = artworkView?.get()?.takeIf { it.isAttachedToWindow && it.id == artworkId }
@@ -667,12 +661,10 @@ internal class HostBottomBarDockLayer(
     private fun detachObservers() {
         attachedObserver?.get()?.takeIf { it.isAlive }?.let { observer ->
             observer.removeOnPreDrawListener(preDrawListener)
-            observer.removeOnGlobalLayoutListener(heroLayoutListener)
         }
         attachedObserver = null
         container?.viewTreeObserver?.takeIf { it.isAlive }?.let { observer ->
             observer.removeOnPreDrawListener(preDrawListener)
-            observer.removeOnGlobalLayoutListener(heroLayoutListener)
         }
     }
 
@@ -680,11 +672,9 @@ internal class HostBottomBarDockLayer(
         super.onAttachedToWindow()
         HostThreadGuard.run("host.bottom.dock.attach") {
             disposed = false
-            hero.invalidate()
             detachObservers()
             container?.viewTreeObserver?.takeIf { it.isAlive }?.let { observer ->
                 observer.addOnPreDrawListener(preDrawListener)
-                observer.addOnGlobalLayoutListener(heroLayoutListener)
                 attachedObserver = WeakReference(observer)
             }
             backdrop?.attach(tabHost)
@@ -694,7 +684,6 @@ internal class HostBottomBarDockLayer(
     override fun onDetachedFromWindow() {
         HostThreadGuard.run("host.bottom.dock.detach") {
             detachObservers()
-            hero.restore()
             resetInteraction()
             backdrop?.detach()
             shadow?.detach()

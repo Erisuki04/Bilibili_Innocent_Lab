@@ -241,7 +241,7 @@ class AdaptDomainCacheTest {
                 vipSectionRightField = null, sectionButtonField = null
             )
         )
-        assertNotNull(VersionAdapter.verifyProtocolFingerprint(loader, mineOnlyCache))
+        assertNull("Mine-only protocol evidence is retired and must not be probed", VersionAdapter.verifyProtocolFingerprint(loader, mineOnlyCache))
         val hiddenMineLoader = object : ClassLoader(loader) {
             override fun loadClass(name: String, resolve: Boolean): Class<*> {
                 if (name == FakeAccountMine::class.java.name) throw ClassNotFoundException(name)
