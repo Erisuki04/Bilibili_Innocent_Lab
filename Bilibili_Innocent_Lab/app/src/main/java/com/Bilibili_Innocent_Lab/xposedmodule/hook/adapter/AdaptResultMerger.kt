@@ -73,15 +73,15 @@ internal object AdaptResultMerger {
         }
         SyncFamilyRegistry.mergeAll(live, cached, draft)
         // 显式保留 pause.apiEntry 与 commentPurify 合并契约锚点
-        val mergedPauseRequests = (runtime.pause.requestMethods + cached.pause.requestMethods).distinct()
+        val mergedPauseRequests = (live.pause.requestMethods + cached.pause.requestMethods).distinct()
         draft.pause = PausePoints(
             requestMethods = mergedPauseRequests,
-            legacyCallback = if (mergedPauseRequests.isEmpty()) runtime.pause.legacyCallback ?: cached.pause.legacyCallback else null,
-            panelShow = runtime.pause.panelShow ?: cached.pause.panelShow,
-            countdown = runtime.pause.countdown ?: cached.pause.countdown,
-            apiEntry = runtime.pause.apiEntry ?: cached.pause.apiEntry
+            legacyCallback = if (mergedPauseRequests.isEmpty()) live.pause.legacyCallback ?: cached.pause.legacyCallback else null,
+            panelShow = live.pause.panelShow ?: cached.pause.panelShow,
+            countdown = live.pause.countdown ?: cached.pause.countdown,
+            apiEntry = live.pause.apiEntry ?: cached.pause.apiEntry
         )
-        draft.commentPurify = mergeCommentPurify(runtime.commentPurify, cached.commentPurify)
+        draft.commentPurify = mergeCommentPurify(live.commentPurify, cached.commentPurify)
         DexFeatureRegistry.mergeAll(live, cached, draft)
         return applyStartupExclusions(draft.build())
     }
