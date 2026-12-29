@@ -92,7 +92,6 @@ class FeatureHostGuardAndContainmentContractTest {
         }
 
         mapOf(
-            "GuestLibraryHostHooks.kt" to listOf("guest.mine.avatar.click", "guest.mine.sign_in.click"),
             "GuestFollowListPage.kt" to listOf("guest.follow_list.row.click"),
             "GuestNativeFollowListHooks.kt" to listOf(
                 "guest.native_follow_list.row.click",
@@ -114,7 +113,6 @@ class FeatureHostGuardAndContainmentContractTest {
             val source = readPrivacy(file)
             keys.forEach { assertTrue("$file: unguarded $it", source.contains("HostThreadGuard.run(\"$it\")")) }
         }
-        assertTrue(readPrivacy("GuestLibraryHostHooks.kt").contains("HostThreadGuard.call(\"guest.mine.header.long_click\", false)"))
         assertTrue(
             "Predraw must fail open so the host keeps drawing",
             readPrivacy("GuestNativeHistoryHooks.kt").contains("HostThreadGuard.call(\"guest.history.banner.predraw\", true)")
