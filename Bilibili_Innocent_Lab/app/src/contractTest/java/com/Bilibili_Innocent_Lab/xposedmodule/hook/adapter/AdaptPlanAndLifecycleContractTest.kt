@@ -480,4 +480,32 @@ class AdaptPlanAndLifecycleContractTest {
         val featureInstaller: String by lazy { HookEntrySource.featureInstaller() }
         val registryFile: String by lazy { VersionAdapterSource.file("DexFeatureAdapter") }
     }
+    @Test
+    fun `mine page remains entirely host-owned after retiring module hooks`() {
+        val entry = SourceContract.read("hook/HookEntry.kt")
+        val privacy = SourceContract.read("hook/feature/privacy/PrivacyFeatureRuntime.kt")
+        val library = SourceContract.read("hook/feature/privacy/GuestLibraryHostHooks.kt")
+        val settingsCard = SourceContract.read("ui/activity/SettingsCardSections.kt")
+        val settingsSections = SourceContract.read("ui/activity/PurifySettingsSections.kt")
+
+        listOf("MineVipFeatureInstaller(", "MineComponentFilterFeatureInstaller(").forEach {
+            assertFalse("HookEntry must not install $it", entry.contains(it))
+        }
+        listOf(
+            "GuestMineMenuHooks(", "GuestMineOverlayHooks(", "GuestFavoritesRouteHooks(",
+            "installMineOverlayGuard("
+        ).forEach {
+            assertFalse("Privacy runtime must not install $it", privacy.contains(it))
+        }
+        listOf(
+            "attempt(\"mine_menu\")", "attempt(\"mine_follow_count\")",
+            "attempt(\"mine_header\")", "attempt(\"mine_header_update\")",
+            "GuestMineFollowEntry("
+        ).forEach {
+            assertFalse("Guest library hooks must not modify the Mine page: $it", library.contains(it))
+        }
+        assertFalse(settingsCard.contains("purifyMineCategory"))
+        assertFalse(settingsSections.contains("purifyMineCategory"))
+    }
+
 }
