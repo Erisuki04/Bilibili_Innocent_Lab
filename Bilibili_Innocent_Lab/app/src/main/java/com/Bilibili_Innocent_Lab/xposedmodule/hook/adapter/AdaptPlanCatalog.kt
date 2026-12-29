@@ -77,8 +77,6 @@ internal object AdaptPlanCatalog {
             Reader("free_copy.comment", Gate.Always, Latest.RUNTIME_FLAG, "同 COMMENT_LOW；usableCache 要求 high 存在"),
             gated("CommentTopologyFeatureInstaller.highBindPoint", Flag(P.REPLY_TOPOLOGY_ENABLED))
         ), evidence = "HookEntry adaptResult.commentHigh; CommentTopologyFeatureInstaller(highBindPoint)"),
-        Spec(PointFamily.MINE_ENTRY, listOf(resident("MineComponentFilterFeatureInstaller", "MINE_COMPONENTS 定位依赖")),
-            evidence = "locateMineComponents(loader, mine)"),
         singleFlag(PointFamily.PAUSE, "PausedAdFeatureInstaller", HookEntry.PREF_ENABLED, defaultOn = true, evidence = "PausedAdFeatureInstaller(points = pause)"),
         singleFlag(PointFamily.BANNER, "HomeBannerFeatureInstaller", HookEntry.PREF_BANNER_ENABLED, defaultOn = true, evidence = "HomeBannerFeatureInstaller(point = banner)"),
         Spec(PointFamily.HOME_TOP_BAR, listOf(
@@ -86,7 +84,6 @@ internal object AdaptPlanCatalog {
             gated("HomeTopBarFeatureInstaller", Flag(P.HIDE_HOME_GAME_MENU), Flag(P.HIDE_HOME_SEARCH_DEFAULT_WORD)),
             resident("HostTopBarFxFeatureInstaller", "顶栏材质/光效无条件读取")
         ), evidence = "HomeTopTabCenteringHooks / HomeTopBarFeatureInstaller / HostTopBarFxFeatureInstaller"),
-        singleFlag(PointFamily.MINE_VIP, "MineVipFeatureInstaller", P.HIDE_MINE_VIP, refines = setOf(P.KEEP_MINE_VIP_SPACE), evidence = "MineVipFeatureInstaller(point = mineVip)"),
         singleFlag(PointFamily.BLOCK_UPDATE, "BlockUpdateFeatureInstaller", P.BLOCK_APP_UPDATE, note = "与 BLOCK_UPDATE 同一开关", evidence = "BlockUpdateFeatureInstaller(point = blockUpdate)"),
         Spec(PointFamily.DYNAMIC_TABS, listOf(gated("DynamicTabsFeatureInstaller", *flags(P.HIDE_DYNAMIC_CITY_TAB, P.HIDE_DYNAMIC_SCHOOL_TAB, P.PREFER_DYNAMIC_VIDEO_TAB))),
             evidence = "DynamicTabsFeatureInstaller(point = dynamicTabs)"),
@@ -119,10 +116,6 @@ internal object AdaptPlanCatalog {
         ), evidence = "VideoRelateFilterFeatureInstaller / SectionPickFeatureInstaller"),
         Spec(PointFamily.HOME_TABS, listOf(resident("HomeTabFilterFeatureInstaller", "扫描面常开")), evidence = "HomeTabFilterFeatureInstaller(points = homeTabs)"),
         Spec(PointFamily.HOME_COMPONENTS, listOf(resident("HomeComponentFilterFeatureInstaller", "扫描面常开")), evidence = "HomeComponentFilterFeatureInstaller(points = homeComponents)"),
-        Spec(PointFamily.MINE_COMPONENTS, listOf(resident("MineComponentFilterFeatureInstaller", "scan/filter 常开")),
-            dependsOn = setOf(PointFamily.MINE_ENTRY), evidence = "MineComponentFilterFeatureInstaller(points = mineComponents)"),
-        Spec(PointFamily.MINE_ACCOUNT_MINE, listOf(resident("MineComponentFilterFeatureInstaller", "accountMine 常开")),
-            evidence = "MineComponentFilterFeatureInstaller(accountMinePoints = mineAccountMine)"),
         Spec(PointFamily.STORY_FEED, listOf(gated("StoryPurifyFeatureInstaller", *flags(
             P.REMOVE_STORY_ADS, P.REMOVE_STORY_LIVE, P.REMOVE_STORY_GAMES, P.REMOVE_STORY_BANGUMI, P.REMOVE_STORY_COURSES,
             P.REMOVE_STORY_SHORT_DRAMA, P.REMOVE_STORY_SHOPPING, P.REMOVE_STORY_MOVIES, P.REMOVE_STORY_DOCUMENTARIES,
