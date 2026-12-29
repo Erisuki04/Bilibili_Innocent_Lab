@@ -70,7 +70,7 @@ class DexAssistWiringContractTest {
         assertTrue(registry.contains("BrandSplashKntrAdapter.DIAGNOSTIC"))
         assertTrue(registry.contains("CloudKeyFreezeAdapter.DIAGNOSTIC"))
         assertTrue(mergeRuntimeWithCached.contains("AdaptAssistGate.ID_PREFIX"))
-        assertTrue(mergeRuntimeWithCached.contains("DexFeatureRegistry.mergeAll(runtime, cached, draft)"))
+        assertTrue(mergeRuntimeWithCached.contains("DexFeatureRegistry.mergeAll(live, cached, draft)"))
         assertTrue(adapter.contains("DEX_ASSIST_BLOCK_UPDATE_ID = AdaptAssistGate.BLOCK_UPDATE_ID"))
         assertTrue(registry.contains("BrandSplashKntrAdapter::needsQuery"))
         assertTrue(registry.contains("CloudKeyFreezeAdapter::needsQuery"))
@@ -472,9 +472,9 @@ class DexAssistWiringContractTest {
         )) {
             assertTrue("DexFeatureAdapter must register $token", registry.contains(token))
         }
-        assertTrue(mergeRuntimeWithCached.contains("DexFeatureRegistry.mergeAll(runtime, cached, draft)"))
+        assertTrue(mergeRuntimeWithCached.contains("DexFeatureRegistry.mergeAll(live, cached, draft)"))
         assertTrue(mergeRuntimeWithCached.contains("mergeCommentPurify("))
-        assertTrue(mergeRuntimeWithCached.contains("apiEntry = runtime.pause.apiEntry ?: cached.pause.apiEntry"))
+        assertTrue(mergeRuntimeWithCached.contains("apiEntry = live.pause.apiEntry ?: cached.pause.apiEntry"))
         for (token in listOf(
             "AdaptResult::detailSpecialTagMapper",
             "AdaptResult::commentReplyButtonOwners",
